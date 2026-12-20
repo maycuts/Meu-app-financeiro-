@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle Financeiro</title>
+<meta name="description" content="Controle financeiro pessoal: cartões, Pix, dinheiro, receitas, investimentos e reembolsos.">
+<meta name="theme-color" content="#23806E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
+img { max-width: 100%; }
+body { margin: 0; }
+/* Layout: cabeçalho com mês, abas fixas, conteúdo em cartões de uma ou duas colunas.
+   Identidade: razão contábil limpo, verde-petróleo como cor de ação, azul/laranja só nos gráficos. */
+:root {
+  color-scheme: light;
+  --bg: #F6F9F7; --surface: #FFFFFF; --ink: #24322C; --ink2: #5F6F67; --line: #DFE8E3; --line2: #EEF3F0;
+  --accent: #23806E; --accent-ink: #FFFFFF; --accent-soft: #E3F3EE;
+  --good: #2A8554; --warn: #946000; --bad: #B8423B; --bad-soft: #FBE8E5; --warn-soft: #FBF1D9;
+  --c1: #5B9BE6; --c2: #F08A5D;
+  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.45 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 30; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.shell { max-width: 1080px; margin: 0 auto; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-block: 18px 10px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink2); background: var(--surface); white-space: nowrap; }
+.pill.warn { color: var(--warn); border-color: var(--warn); }
+.mes { display: flex; align-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+.mes button { border: 0; background: transparent; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 20px; line-height: 1; color: var(--ink2); }
+.mes button:hover { background: var(--accent-soft); color: var(--accent); }
+.mes strong::first-letter { text-transform: uppercase; }
+.mes strong { min-width: 150px; text-align: center; font-weight: 600; padding-inline: 4px; }
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); display: flex; gap: 4px; overflow-x: auto; padding-block: 8px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 0; background: transparent; color: var(--ink2); padding: 8px 13px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+.tab:hover { background: var(--accent-soft); }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+main { padding-block: 16px; display: flex; flex-direction: column; gap: 16px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.sec-title { font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink2); margin: 0 0 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.sec-title .r { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; min-width: 0; display: block; text-align: left; width: 100%; }
+button.kpi { cursor: pointer; }
+.kpi small { display: block; color: var(--ink2); font-size: 13px; }
+.kpi b { display: block; font-size: 22px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.kpi .sub { font-size: 12px; color: var(--ink2); }
+.good { color: var(--good); } .bad { color: var(--bad); }
+.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sub { color: var(--ink2); font-size: 13px; }
+.hint { color: var(--ink2); font-size: 13px; margin: 10px 0 0; }
+.err { color: var(--bad); font-size: 14px; margin: 10px 0 0; }
+.empty { color: var(--ink2); padding: 8px 0; margin: 0; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 7px 13px; cursor: pointer; color: var(--ink2); font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.bar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+.brow { padding: 7px 0; }
+.brow-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.brow-h > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.brow .sub { display: block; }
+.track { height: 8px; background: var(--line2); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+.fill { height: 100%; border-radius: 4px; background: var(--accent); }
+.fill.warn { background: var(--warn); } .fill.bad { background: var(--bad); }
+.tag { font-size: 12px; padding: 1px 7px; border-radius: 99px; background: var(--bad-soft); color: var(--bad); margin-left: 6px; white-space: nowrap; }
+.tag.ex { background: var(--accent-soft); color: var(--accent); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.totalrow { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; font-weight: 600; }
+
+.form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field label, .cell span { font-size: 13px; color: var(--ink2); }
+input, select { height: 40px; width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 0 10px; }
+input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+input:focus, select:focus { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 9px 15px; cursor: pointer; font-weight: 500; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); color: var(--accent-ink); }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+.check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 14px; }
+
+.list { display: flex; flex-direction: column; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line2); }
+.item:first-child { border-top: 0; }
+.item-main { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.item-main:hover .t1 { color: var(--accent); }
+.t1 { font-weight: 500; overflow-wrap: anywhere; }
+.t2 { font-size: 13px; color: var(--ink2); overflow-wrap: anywhere; }
+.amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.x { border: 0; background: transparent; color: var(--ink2); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; }
+.x:hover { background: var(--bad-soft); color: var(--bad); }
+.x.danger { width: auto; padding: 0 10px; font-size: 13px; background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+
+.scroll { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tbl th { font-size: 12px; font-weight: 600; color: var(--ink2); text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.tbl tr.sel td { background: var(--accent-soft); }
+.tbl tfoot td { font-weight: 600; border-top: 1px solid var(--line); border-bottom: 0; }
+
+.acct { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface); min-width: 0; }
+.acct-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.acct-h h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.acct-h .amt { font-size: 20px; }
+.parts { display: grid; grid-template-columns: 1fr auto; gap: 3px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ink2); }
+.parts dt { margin: 0; } .parts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.acct-f { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line2); font-size: 14px; }
+.accts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.hero { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin: 4px 0 0; overflow-wrap: anywhere; }
+.warnbox { background: var(--warn-soft); color: var(--ink); border-radius: 8px; padding: 9px 12px; font-size: 14px; }
+.warnbox.bad { background: var(--bad-soft); }
+
+details > summary { cursor: pointer; font-weight: 600; }
+.cfg-row { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)) auto; align-items: end; margin-bottom: 8px; }
+.cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.copybox { width: 100%; min-height: 140px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 10px; resize: vertical; }
+
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; }
+.ax { fill: var(--ink2); font-size: 11px; font-family: var(--sans); }
+.gl { stroke: var(--line); stroke-width: 1; }
+.selband { fill: var(--accent-soft); opacity: 0.6; }
+.hit { fill: transparent; }
+.s-rec { fill: var(--c1); } .s-gas { fill: var(--c2); }
+.bg { cursor: default; outline: none; }
+.bg:hover .hit, .bg:focus .hit { fill: var(--line2); opacity: 0.7; }
+.legend { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; color: var(--ink2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.legend .l1 i { background: var(--c1); } .legend .l2 i { background: var(--c2); }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(36, 50, 44, 0.08); min-width: 150px; }
+.tip b { display: block; margin-bottom: 3px; }
+.tip div { display: flex; justify-content: space-between; gap: 14px; font-variant-numeric: tabular-nums; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; z-index: 40; max-width: min(92vw, 460px); text-align: center; }
+#toast:empty { display: none; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.acct[style] { border-top: 4px solid var(--bk); background: linear-gradient(var(--bks), var(--surface) 80px), var(--surface); }
+.btn.sm { padding: 5px 11px; font-size: 13px; }
+.item.inv { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+@media (max-width: 520px) {
+  .item.inv { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .item.inv .item-main { grid-column: 1 / -1; }
+  h1 { font-size: 20px; }
+  .mes { width: 100%; justify-content: space-between; }
+  .hero { font-size: 32px; }
+  .item { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand"><h1>Controle Financeiro</h1><span id="mode" class="pill">Conectando…</span></div>
+    <div class="mes" id="mesBox"><button data-act="mes-prev" aria-label="Mês anterior">‹</button><strong id="mesLabel"></strong><button data-act="mes-next" aria-label="Próximo mês">›</button></div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Seções"></nav>
+  <main id="view"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<input type="file" id="impFile" accept="application/json,.json" hidden>
+<script>
+'use strict';
+/* ---------- PWA: ícone e manifest gerados na hora ---------- */
+(function pwa() {
+  function icone(s, margem) {
+    const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
+    x.fillStyle = '#23806E'; x.fillRect(0, 0, s, s);
+    const r = s * (0.5 - margem);
+    x.fillStyle = '#FFFFFF'; x.beginPath(); x.arc(s / 2, s / 2, r, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#23806E'; x.font = '700 ' + Math.round(r * 0.95) + 'px system-ui, -apple-system, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('R$', s / 2, s / 2 + r * 0.04);
+    return c.toDataURL('image/png');
+  }
+  try {
+    const i192 = icone(192, 0.12), i512 = icone(512, 0.12), i180 = icone(180, 0.1);
+    const add = (rel, href, extra) => { const l = document.createElement('link'); l.rel = rel; l.href = href; if (extra) Object.keys(extra).forEach(k => l.setAttribute(k, extra[k])); document.head.appendChild(l); };
+    add('apple-touch-icon', i180); add('icon', i192, { type: 'image/png' });
+    const base = location.href.split('#')[0].split('?')[0];
+    const man = {
+      name: 'Controle Financeiro', short_name: 'Finanças', lang: 'pt-BR', id: base, start_url: base, scope: base.replace(/[^/]*$/, ''),
+      display: 'standalone', display_override: ['fullscreen', 'standalone'], orientation: 'portrait',
+      background_color: '#F6F9F7', theme_color: '#23806E',
+      icons: [{ src: i192, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: i512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+    };
+    add('manifest', URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' })));
+  } catch (e) { /* sem canvas ou blob: segue sem PWA */ }
+})();
+
+/* ===== Lógica de cálculo (sem DOM) ===== */
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+const DEFAULT_CFG = {
+  formas: ['Cartão de crédito', 'Cartão de débito', 'Pix', 'Dinheiro'],
+  bancos: [
+    { nome: 'Nubank', fech: 3, venc: 10, limite: 3000, saldo: 1000 },
+    { nome: 'C6 Bank', fech: 25, venc: 2, limite: 3000, saldo: 5000 },
+    { nome: 'Sicredi', fech: 20, venc: 28, limite: 2000, saldo: 0 },
+    { nome: 'Inter', fech: 15, venc: 22, limite: 2000, saldo: 500 },
+  ],
+  saldoDinheiro: 200,
+  cats: [
+    { nome: 'Alimentação', orc: 600 }, { nome: 'Mercado', orc: 1000 }, { nome: 'Transporte', orc: 400 },
+    { nome: 'Moradia', orc: 1500 }, { nome: 'Saúde', orc: 300 }, { nome: 'Lazer', orc: 300 },
+    { nome: 'Assinaturas', orc: 150 }, { nome: 'Compras', orc: 400 }, { nome: 'Educação', orc: 200 },
+    { nome: 'Outros', orc: 300 },
+  ],
+  regras: [
+    ['ifood', 'Alimentação'], ['restaurante', 'Alimentação'], ['padaria', 'Alimentação'], ['lanche', 'Alimentação'],
+    ['pizza', 'Alimentação'], ['mercado', 'Mercado'], ['super', 'Mercado'], ['atacad', 'Mercado'],
+    ['posto', 'Transporte'], ['shell', 'Transporte'], ['ipiranga', 'Transporte'], ['uber', 'Transporte'],
+    ['estacionamento', 'Transporte'], ['farm', 'Saúde'], ['drog', 'Saúde'], ['clinica', 'Saúde'],
+    ['netflix', 'Assinaturas'], ['spotify', 'Assinaturas'], ['youtube', 'Assinaturas'], ['cinema', 'Lazer'],
+    ['amazon', 'Compras'], ['shopee', 'Compras'], ['aluguel', 'Moradia'], ['condominio', 'Moradia'],
+  ].map(([p, c]) => ({ p, c })),
+  pessoas: ['Eu', 'Pais'],
+  catsRec: ['Salário', 'Bônus', 'Rendimentos', 'Devoluções', 'Extras'],
+  inicio: '2026-10-01',
+};
+
+/* ---------- utilidades ---------- */
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function num(x) {
+  if (typeof x === 'number') return isFinite(x) ? x : 0;
+  if (x == null || x === '') return 0;
+  const n = parseFloat(String(x).replace(',', '.'));
+  return isFinite(n) ? n : 0;
+}
+function parseMoney(s) {
+  s = String(s == null ? '' : s).trim().replace(/[R$\s]/g, '');
+  if (!s) return NaN;
+  if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+function fmtInput(n) { return n === '' || n == null ? '' : String(n).replace('.', ','); }
+function sumBy(a, f) { let t = 0; for (let i = 0; i < a.length; i++) t += f(a[i]); return t; }
+const _brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+function brl(n) { n = round2(n); if (Object.is(n, -0)) n = 0; return _brl.format(n); }
+function pct(x, d) { return (x * 100).toLocaleString('pt-BR', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: 0 }) + '%'; }
+function pad(n) { return String(n).padStart(2, '0'); }
+function norm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+
+/* ---------- datas (texto AAAA-MM-DD) ---------- */
+function parseD(s) {
+  if (!s || typeof s !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  return m ? { y: +m[1], m: +m[2], d: +m[3] } : null;
+}
+function mIdx(y, m) { return y * 12 + (m - 1); }
+function idxOfDate(s) { const p = parseD(s); return p ? mIdx(p.y, p.m) : null; }
+function idxYM(i) { return { y: Math.floor(i / 12), m: (i % 12) + 1 }; }
+function labelIdx(i, long) { const q = idxYM(i); return (long ? MESES_L[q.m - 1] : MESES[q.m - 1]) + (long ? ' de ' : '/') + q.y; }
+function fmtDate(s) { const p = parseD(s); return p ? pad(p.d) + '/' + pad(p.m) + '/' + p.y : ''; }
+function fmtDM(s) { const p = parseD(s); return p ? pad(p.d) + '/' + pad(p.m) : ''; }
+function todayStr(now) { now = now || new Date(); return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()); }
+function daysTo(dateStr, todayS) {
+  const a = parseD(dateStr), b = parseD(todayS);
+  return Math.round((Date.UTC(a.y, a.m - 1, a.d) - Date.UTC(b.y, b.m - 1, b.d)) / 86400000);
+}
+
+/* ---------- lançamentos ---------- */
+function catFinal(l, cfg) {
+  if (l.cat) return l.cat;
+  const t = norm(l.local);
+  for (const r of cfg.regras) {
+    if (r.p && t.indexOf(norm(r.p)) > -1) return r.c;
+  }
+  return 'Outros';
+}
+/* parte do gasto que é da outra pessoa (0 a 1): o rateio do lançamento, senão o padrão da pessoa (Ajustes), senão 100% */
+function parteOutra(l, cfg) {
+  const p = l.pessoa || cfg.pessoas[0];
+  if (p === cfg.pessoas[0]) return 0;
+  const pad = cfg.rateios && cfg.rateios[p] != null ? num(cfg.rateios[p]) : 100;
+  const r = l.rateio === '' || l.rateio == null ? pad : num(l.rateio);
+  return Math.max(0, Math.min(100, r)) / 100;
+}
+function enrichLan(l, cfg) {
+  const p = parseD(l.data) || { y: 1970, m: 1, d: 1 };
+  const idxC = mIdx(p.y, p.m);
+  const credit = l.forma === cfg.formas[0];
+  const b = cfg.bancos.find(x => x.nome === l.banco);
+  const fech = b && num(b.fech) > 0 ? num(b.fech) : 99;
+  const n = credit && num(l.parcelas) > 1 ? Math.floor(num(l.parcelas)) : 1;
+  const idxF = credit ? (p.d >= fech ? idxC + 1 : idxC) : idxC;
+  return Object.assign({}, l, {
+    idxC, credit, n, idxF,
+    vparc: num(l.valor) / n,
+    pessoaF: l.pessoa || cfg.pessoas[0], pP: parteOutra(l, cfg), meuF: 1 - parteOutra(l, cfg),
+    catF: catFinal(l, cfg),
+  });
+}
+function enrichAll(S) { return S.lan.map(l => enrichLan(l, S.cfg)); }
+function noMes(l, idxM) { return l.idxF <= idxM && idxM < l.idxF + l.n; }
+
+/* ---------- Resumo ---------- */
+/* Mês em que o gasto do cartão pesa: o mês da compra (ou o anterior, se foi nos primeiros dias do mês, antes de um fechamento que cai até o dia 5). Cada parcela pesa num mês seguinte, como na fatura. Pix, débito e dinheiro pesam na data. */
+const NEUTRAS = ['Empréstimos', 'Acertos Paola'];
+function mesGasto(l, cfg) {
+  const b = cfg.bancos.find(x => x.nome === l.banco), fech = b ? num(b.fech) : 0, p = parseD(l.data) || { d: 99 };
+  return l.idxC - (fech > 0 && fech <= 5 && p.d < fech ? 1 : 0);
+}
+function gastosDoMes(L, cfg, idxM, incluiNeutras) {
+  const out = [];
+  L.forEach(l => {
+    if (!incluiNeutras && NEUTRAS.indexOf(l.catF) > -1) return;
+    if (l.credit) { const a = mesGasto(l, cfg); if (a <= idxM && idxM < a + l.n) out.push(Object.assign({}, l, { amt: l.vparc })); }
+    else if (l.idxC === idxM) out.push(Object.assign({}, l, { amt: num(l.valor) }));
+  });
+  return out;
+}
+function computeResumo(S, idxM, todos) {
+  const cfg = S.cfg, L = enrichAll(S), eu = cfg.pessoas[0];
+  const sel = gastosDoMes(L, cfg, idxM).filter(l => todos || l.meuF > 0);
+  const val = l => (l.amt != null ? l.amt : num(l.valor)) * (todos || l.meuF == null ? 1 : l.meuF);
+  const total = sumBy(sel, val);
+  const forma = cfg.formas.filter(Boolean).map(f => ({ nome: f, v: sumBy(sel.filter(l => l.forma === f), val) }));
+  const cats = cfg.cats.filter(c => c.nome).map(c => {
+    const v = sumBy(sel.filter(l => l.catF === c.nome), val), orc = num(c.orc);
+    return { nome: c.nome, orc, v, pct: orc > 0 ? v / orc : null, saldo: orc - v };
+  });
+  const catResto = round2(total - sumBy(cats, c => c.v));
+  const bancos = cfg.bancos.filter(b => b.nome).map(b => ({ nome: b.nome, v: sumBy(sel.filter(l => l.banco === b.nome), val) }));
+  const semBanco = round2(total - sumBy(bancos, b => b.v));
+
+  const recMes = S.rec.filter(r => idxOfDate(r.data) === idxM && NEUTRAS.indexOf(r.cat) < 0);
+  const recTotal = sumBy(recMes, val);
+  const recCats = cfg.catsRec.filter(Boolean).map(n => ({ nome: n, v: sumBy(recMes.filter(r => r.cat === n), val) }));
+  const recOutras = round2(recTotal - sumBy(recCats, c => c.v));
+
+  const faturas = cfg.bancos.filter(b => b.nome).map(b => {
+    const v = sumBy(L.filter(l => l.credit && l.banco === b.nome && noMes(l, idxM)), l => l.vparc);
+    let venc = null;
+    if (num(b.venc) > 0) {
+      const q = idxYM(idxM + (num(b.fech) > 0 && num(b.venc) < num(b.fech) ? 1 : 0));
+      venc = pad(num(b.venc)) + '/' + pad(q.m) + '/' + q.y;
+    }
+    const limite = num(b.limite);
+    return { nome: b.nome, fech: num(b.fech) || null, venc, v, limite, pct: limite > 0 ? v / limite : null };
+  });
+
+  const y = idxYM(idxM).y;
+  const ano = [];
+  for (let m = 1; m <= 12; m++) {
+    const i = mIdx(y, m);
+    const g = sumBy(gastosDoMes(L, cfg, i).filter(l => todos || l.meuF > 0), val);
+    const r = sumBy(S.rec.filter(x => idxOfDate(x.data) === i && NEUTRAS.indexOf(x.cat) < 0), val);
+    ano.push({ idx: i, mes: MESES[m - 1], gasto: g, rec: r, resultado: r - g });
+  }
+  return {
+    total, forma, cats, catResto, bancos, semBanco,
+    recTotal, recCats, recOutras, resultado: recTotal - total,
+    faturas, faturaTotal: sumBy(faturas, f => f.v), ano,
+  };
+}
+
+/* ---------- Ano ---------- */
+/* Resumo do ano: o que ainda está em "A classificar" fica de fora das contas e aparece à parte. */
+function computeAno(S, y, todos) {
+  const cfg = S.cfg, L = enrichAll(S), PEND = 'A classificar';
+  const val = l => (l.amt != null ? l.amt : num(l.valor)) * (todos || l.meuF == null ? 1 : l.meuF);
+  const meses = [], catMap = {}, localMap = {}, recCat = {};
+  let pendG = 0, pendR = 0;
+  const neutG = {}, neutR = {};
+  for (let m = 1; m <= 12; m++) {
+    const i = mIdx(y, m);
+    let g = 0, r = 0;
+    gastosDoMes(L, cfg, i, true).filter(l => todos || l.meuF > 0).forEach(l => {
+      const v = val(l);
+      if (NEUTRAS.indexOf(l.catF) > -1) { neutG[l.catF] = (neutG[l.catF] || 0) + v; return; }
+      if (l.catF === PEND) { pendG += v; return; }
+      g += v; catMap[l.catF] = (catMap[l.catF] || 0) + v;
+      const k = String(l.local || '').replace(/\s*[-–]?\s*\d+\s*\/\s*\d+\s*$/, '').replace(/\s*parc\.?\s*\d+\s*$/i, '').replace(/[\s\-–]+$/, '').trim() || 'Sem descrição';
+      localMap[k] = (localMap[k] || 0) + v;
+    });
+    S.rec.filter(x => idxOfDate(x.data) === i).forEach(x => {
+      const v = num(x.valor);
+      if (NEUTRAS.indexOf(x.cat) > -1) { neutR[x.cat] = (neutR[x.cat] || 0) + v; return; }
+      if (x.cat === PEND) { pendR += v; return; }
+      r += v; const c = x.cat || 'Sem categoria'; recCat[c] = (recCat[c] || 0) + v;
+    });
+    meses.push({ idx: i, mes: MESES[m - 1], gasto: g, rec: r, resultado: r - g });
+  }
+  const lista = o => Object.keys(o).map(k => ({ nome: k, v: o[k] })).filter(x => Math.abs(x.v) > 0.004).sort((a, b) => b.v - a.v);
+  const terceiros = cfg.pessoas.slice(1).filter(Boolean).map(p => { const R = computeReembolso(S, p, mIdx(y, 12)); return { nome: p, cobrado: R.acumulado, recebido: R.recebido, saldo: R.saldo }; });
+  const comGasto = meses.filter(a => a.gasto > 0), totG = sumBy(meses, a => a.gasto), totR = sumBy(meses, a => a.rec);
+  return {
+    neutras: NEUTRAS.map(n => ({ nome: n, entra: neutR[n] || 0, sai: neutG[n] || 0 })).filter(n => n.entra || n.sai),
+    meses, totG, totR, resultado: totR - totG, pendG, pendR, cats: lista(catMap), recs: lista(recCat), tops: lista(localMap).slice(0, 10), terceiros,
+    consorcio: catMap['Consórcio'] || 0, nMeses: comGasto.length, media: comGasto.length ? totG / comGasto.length : 0,
+    maior: comGasto.slice().sort((a, b) => b.gasto - a.gasto)[0] || null, menor: comGasto.slice().sort((a, b) => a.gasto - b.gasto)[0] || null,
+    inv: computeInv(S, todayStr()),
+  };
+}
+
+/* ---------- Reembolso ---------- */
+function computeReembolso(S, pessoa, idxM) {
+  const L = enrichAll(S).filter(l => l.pessoaF === pessoa);
+  const itens = L.filter(l => noMes(l, idxM)).map(l => ({
+    id: l.id, local: l.local, data: l.data, banco: l.banco, forma: l.forma, credit: l.credit,
+    parcela: l.n > 1 ? (idxM - l.idxF + 1) + '/' + l.n : 'à vista', valor: l.vparc * l.pP, parte: l.pP, cheio: l.vparc,
+  })).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
+  const cobrado = sumBy(itens, i => i.valor);
+  const credito = sumBy(itens.filter(i => i.credit), i => i.valor);
+  const ini = idxOfDate(S.cfg.reembDesde || S.cfg.inicio);
+  const acum = m => sumBy(L, l => l.vparc * l.pP * Math.max(0, Math.min(l.idxF + l.n - 1, m) - Math.max(l.idxF, ini == null ? l.idxF : ini) + 1));
+  const rcb = S.ree.filter(r => r.pessoa === pessoa && (!S.cfg.reembDesde || String(r.data) >= S.cfg.reembDesde));
+  const recebidoAte = m => sumBy(rcb.filter(r => { const q = idxOfDate(r.data); return q != null && q <= m; }), r => num(r.valor));
+  const acumulado = acum(idxM), recebido = recebidoAte(idxM);
+  const y = idxYM(idxM).y, ano = [];
+  for (let m = 1; m <= 12; m++) {
+    const i = mIdx(y, m);
+    ano.push({
+      idx: i, mes: MESES[m - 1],
+      cobrado: sumBy(L.filter(l => noMes(l, i)), l => l.vparc * l.pP),
+      recebido: sumBy(rcb.filter(r => idxOfDate(r.data) === i), r => num(r.valor)),
+      saldo: acum(i) - recebidoAte(i),
+    });
+  }
+  return { itens, cobrado, credito, outros: cobrado - credito, acumulado, recebido, saldo: acumulado - recebido, ano };
+}
+function reembolsoTexto(pessoa, idxM, R) {
+  const out = ['Reembolso ' + pessoa + ' - ' + labelIdx(idxM, true), ''];
+  R.itens.forEach(i => out.push('• ' + (i.local || 'Sem descrição') + (i.parcela === 'à vista' ? '' : ' (' + i.parcela + ')') + ' - ' + brl(i.valor) + (i.parte < 1 ? ' (' + pct(i.parte) + ' de ' + brl(i.cheio) + ')' : '')));
+  if (!R.itens.length) out.push('(nenhum item neste mês)');
+  out.push('', 'Total do mês: ' + brl(R.cobrado));
+  if (R.recebido > 0 || round2(R.acumulado - R.cobrado) !== 0) {
+    out.push('Acumulado até o mês: ' + brl(R.acumulado), 'Já recebido: ' + brl(R.recebido), 'Saldo a receber: ' + brl(R.saldo));
+  }
+  return out.join('\n');
+}
+
+/* ---------- Investimentos (CDB) ---------- */
+function invHoje(i) {
+  if (i.status === 'Resgatado') return 0;
+  return i.atual === '' || i.atual == null ? num(i.valor) : num(i.atual);
+}
+function invRend(i) { return i.status === 'Resgatado' ? num(i.vres) - num(i.valor) : invHoje(i) - num(i.valor); }
+/* Imposto de Renda regressivo da renda fixa, pelo tempo de aplicação, e IOF regressivo dos primeiros 29 dias (estimativa) */
+function aliqIR(dias) { return dias <= 180 ? 0.225 : dias <= 360 ? 0.20 : dias <= 720 ? 0.175 : 0.15; }
+const IOF_TAB = [96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3];
+function iofPct(dias) { return dias >= 1 && dias <= 29 ? IOF_TAB[dias - 1] / 100 : 0; }
+function irInfo(i, res, hoje) {
+  if (res || !parseD(i.data)) return { ir: 0, iof: 0, liq: 0, aliq: 0, diasApl: 0 };
+  const g = invHoje(i), rend = g - num(i.valor), diasApl = Math.max(0, daysTo(hoje, i.data));
+  /* os dias contam até a data do valor informado, não até hoje */
+  const ref = i.atual !== '' && i.atual != null && i.atualEm ? i.atualEm : hoje, dRef = Math.max(0, daysTo(ref, i.data)), aliq = aliqIR(dRef);
+  const iof = rend > 0 ? rend * iofPct(dRef) : 0, ir = rend > iof ? (rend - iof) * aliq : 0;
+  return { ir, iof, liq: g - ir - iof, aliq, diasApl };
+}
+function computeInv(S, hoje) {
+  const rows = S.inv.map(i => {
+    const res = i.status === 'Resgatado';
+    return Object.assign({}, i, {
+      res, hojeV: invHoje(i), rend: invRend(i), ...irInfo(i, res, hoje),
+      rentab: num(i.valor) ? invRend(i) / num(i.valor) : null,
+      dias: i.venc && !res && parseD(i.venc) ? daysTo(i.venc, hoje) : null,
+    });
+  }).sort((a, b) => (a.res - b.res) || String(a.venc || '9').localeCompare(String(b.venc || '9')));
+  const at = rows.filter(r => !r.res);
+  const aplicado = sumBy(at, r => num(r.valor)), atual = sumBy(at, r => r.hojeV);
+  return {
+    rows, aplicado, atual, irTotal: sumBy(at, r => r.ir + r.iof), liqTotal: atual - sumBy(at, r => r.ir + r.iof), rend: atual - aplicado, rentab: aplicado ? (atual - aplicado) / aplicado : null,
+    realizado: sumBy(rows.filter(r => r.res), r => r.rend),
+  };
+}
+
+/* ---------- Contas ---------- */
+function computeContas(S) {
+  const cfg = S.cfg, L = S.lan, start = cfg.inicio || '0000-00-00';
+  const credito = cfg.formas[0], dinh = cfg.formas[3];
+  const aft = d => !!d && d >= start;
+  const val = x => num(x.valor);
+  const contas = cfg.bancos.filter(b => b.nome).map(b => ({ nome: b.nome, ini: num(b.saldo), cash: false }));
+  if (dinh) contas.push({ nome: dinh, ini: num(cfg.saldoDinheiro), cash: true });
+  const rows = contas.map(c => {
+    const receitas = sumBy(S.rec.filter(r => r.conta === c.nome && aft(r.data)), val);
+    const reemb = sumBy(S.ree.filter(r => r.conta === c.nome && aft(r.data)), val);
+    const transfIn = sumBy(S.mov.filter(m => m.tipo === 'Transferência' && m.destino === c.nome && aft(m.data)), val);
+    const resgates = sumBy(S.inv.filter(i => i.banco === c.nome && i.dres && aft(i.dres)), i => num(i.vres));
+    const gastos = c.cash
+      ? sumBy(L.filter(l => l.forma === dinh && aft(l.data)), val)
+      : sumBy(L.filter(l => l.banco === c.nome && l.forma !== credito && l.forma !== dinh && aft(l.data)), val);
+    const faturas = sumBy(S.mov.filter(m => m.tipo === 'Pagamento de fatura' && m.origem === c.nome && aft(m.data)), val);
+    const transfOut = sumBy(S.mov.filter(m => m.tipo === 'Transferência' && m.origem === c.nome && aft(m.data)), val);
+    const aplic = sumBy(S.inv.filter(i => i.banco === c.nome && aft(i.data)), val);
+    const saldo = c.ini + receitas + reemb + transfIn + resgates - gastos - faturas - transfOut - aplic;
+    const cdb = sumBy(S.inv.filter(i => i.banco === c.nome), invHoje);
+    return { nome: c.nome, cash: c.cash, ini: c.ini, receitas, reemb, transfIn, resgates, gastos, faturas, transfOut, aplic, saldo, cdb, total: saldo + cdb };
+  });
+  const totalSaldo = sumBy(rows, r => r.saldo), cdbContas = sumBy(rows, r => r.cdb);
+  const cdbTodos = sumBy(S.inv, invHoje);
+  const semBanco = sumBy(L.filter(l => !l.banco && l.forma !== credito && l.forma !== dinh && aft(l.data)), val);
+  return { rows, totalSaldo, cdbTotal: cdbTodos, patrimonio: totalSaldo + cdbTodos, semBanco, confCdb: round2(cdbTodos - cdbContas), start };
+}
+
+/* ---------- Parcelas ---------- */
+function computeParcelas(S, idxH) {
+  const cfg = S.cfg, L = enrichAll(S).filter(l => l.credit && l.n > 1);
+  const bancos = cfg.bancos.filter(b => b.nome);
+  const rows = L.map(l => {
+    const last = l.idxF + l.n - 1, restantes = Math.max(0, l.idxF + l.n - Math.max(l.idxF, idxH));
+    const atual = idxH < l.idxF ? 0 : Math.min(l.n, idxH - l.idxF + 1);
+    return Object.assign({}, l, { last, restantes, atual, falta: l.vparc * restantes });
+  }).filter(r => r.restantes > 0).sort((a, b) => (a.last - b.last) || (a.data < b.data ? -1 : 1));
+  const meses = [];
+  for (let i = 0; i < 12; i++) {
+    const m = idxH + i;
+    meses.push({
+      idx: m, total: sumBy(L.filter(l => noMes(l, m)), l => l.vparc),
+      por: bancos.map(b => ({ nome: b.nome, v: sumBy(L.filter(l => l.banco === b.nome && noMes(l, m)), l => l.vparc) })).filter(x => x.v > 0.005),
+    });
+  }
+  const limites = bancos.map(b => {
+    const falta = sumBy(rows.filter(r => r.banco === b.nome), r => r.falta), lim = num(b.limite);
+    return { nome: b.nome, falta, limite: lim, pct: lim > 0 ? falta / lim : null };
+  });
+  return { rows, meses, limites, total: sumBy(rows, r => r.falta), esteMes: meses[0].total, ativas: rows.length, ultima: rows.length ? Math.max.apply(null, rows.map(r => r.last)) : null };
+}
+
+/* ---------- exemplos (marcados com ex:true) ---------- */
+const EXAMPLES = [
+  { id: 'ex-lan-01', t: 'lan', data: '2026-10-02', local: 'Supermercado X', valor: 187.45, forma: 'Cartão de crédito', banco: 'Nubank', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-02', t: 'lan', data: '2026-10-05', local: 'iFood Pizza', valor: 60, forma: 'Pix', banco: 'Inter', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-03', t: 'lan', data: '2026-10-10', local: 'Posto Shell', valor: 200, forma: 'Cartão de crédito', banco: 'C6 Bank', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-04', t: 'lan', data: '2026-10-16', local: 'Netflix', valor: 55.9, forma: 'Cartão de crédito', banco: 'Inter', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-05', t: 'lan', data: '2026-10-15', local: 'Feira', valor: 40, forma: 'Dinheiro', banco: '', cat: 'Alimentação', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-06', t: 'lan', data: '2026-09-20', local: 'Farmácia Pague', valor: 90, forma: 'Cartão de débito', banco: '', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-07', t: 'lan', data: '2026-10-04', local: 'Loja desconhecida', valor: 100, forma: 'Pix', banco: '', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-08', t: 'lan', data: '2026-10-03', local: 'Mercado Y', valor: 50, forma: 'Cartão de crédito', banco: 'Nubank', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-09', t: 'lan', data: '2026-10-03', local: 'Compra sem cartão informado', valor: 30, forma: 'Cartão de crédito', banco: '', cat: '', pessoa: '', parcelas: '' },
+  { id: 'ex-lan-10', t: 'lan', data: '2026-09-12', local: 'Dentista mãe', valor: 400, forma: 'Cartão de crédito', banco: 'Nubank', cat: '', pessoa: 'Pais', parcelas: 4 },
+  { id: 'ex-lan-11', t: 'lan', data: '2026-10-20', local: 'Academia mãe', valor: 316, forma: 'Cartão de crédito', banco: 'C6 Bank', cat: '', pessoa: 'Pais', parcelas: 12 },
+  { id: 'ex-lan-12', t: 'lan', data: '2026-10-08', local: 'Almoço pais', valor: 90, forma: 'Pix', banco: 'Inter', cat: '', pessoa: 'Pais', parcelas: '' },
+  { id: 'ex-lan-13', t: 'lan', data: '2026-08-01', local: 'Roupa mãe', valor: 240, forma: 'Cartão de crédito', banco: 'Nubank', cat: '', pessoa: 'Pais', parcelas: 3 },
+  { id: 'ex-lan-14', t: 'lan', data: '2026-06-05', local: 'Compra antiga pais', valor: 600, forma: 'Cartão de crédito', banco: 'Nubank', cat: '', pessoa: 'Pais', parcelas: 3 },
+  { id: 'ex-rec-01', t: 'rec', data: '2026-10-05', desc: 'Salário outubro', valor: 4420, cat: 'Salário', conta: 'C6 Bank' },
+  { id: 'ex-rec-02', t: 'rec', data: '2026-10-10', desc: 'Bônus', valor: 1000, cat: 'Bônus', conta: 'Nubank' },
+  { id: 'ex-rec-03', t: 'rec', data: '2026-09-30', desc: 'Salário setembro', valor: 4000, cat: 'Salário', conta: 'C6 Bank' },
+  { id: 'ex-mov-01', t: 'mov', data: '2026-10-10', tipo: 'Pagamento de fatura', origem: 'C6 Bank', destino: 'Nubank', valor: 187.45, obs: 'fatura de setembro' },
+  { id: 'ex-mov-02', t: 'mov', data: '2026-10-12', tipo: 'Transferência', origem: 'C6 Bank', destino: 'Dinheiro', valor: 300, obs: 'saque' },
+  { id: 'ex-mov-03', t: 'mov', data: '2026-09-25', tipo: 'Transferência', origem: 'Nubank', destino: 'Inter', valor: 100, obs: 'antes da data de início: não entra no saldo' },
+  { id: 'ex-inv-01', t: 'inv', data: '2026-03-10', banco: 'C6 Bank', desc: 'CDB 110% CDI', valor: 20000, taxa: '110% do CDI', venc: '2027-03-10', atual: 21000, status: 'Ativo', dres: '', vres: '' },
+  { id: 'ex-inv-02', t: 'inv', data: '2026-10-08', banco: 'C6 Bank', desc: 'CDB liquidez diária', valor: 1000, taxa: '100% do CDI', venc: '2026-12-20', atual: 1010, status: 'Ativo', dres: '', vres: '' },
+  { id: 'ex-inv-03', t: 'inv', data: '2026-01-15', banco: 'Inter', desc: 'CDB Inter', valor: 5000, taxa: '100% do CDI', venc: '2026-10-20', atual: 5300, status: 'Resgatado', dres: '2026-10-20', vres: 5300 },
+  { id: 'ex-inv-04', t: 'inv', data: '2026-10-03', banco: 'Nubank', desc: 'CDB Nubank', valor: 500, taxa: '100% do CDI', venc: '2027-10-03', atual: '', status: 'Ativo', dres: '', vres: '' },
+  { id: 'ex-ree-01', t: 'ree', data: '2026-09-15', pessoa: 'Pais', valor: 300, conta: 'Nubank', obs: 'Pix' },
+  { id: 'ex-ree-02', t: 'ree', data: '2026-10-05', pessoa: 'Pais', valor: 200, conta: 'Inter', obs: 'Pix' },
+].map(r => Object.assign({ ex: true }, r));
+
+
+/* ===== Interface e armazenamento ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const TIPOS = ['lan', 'rec', 'mov', 'inv', 'ree'];
+const S = { cfg: clone(DEFAULT_CFG), lan: [], rec: [], mov: [], inv: [], ree: [], mode: 'boot', ready: false, cfgPending: false };
+const _now = new Date();
+const UI = {
+  tab: 'resumo', idx: mIdx(_now.getFullYear(), _now.getMonth() + 1), todos: false, pessoaR: null,
+  forms: {}, edit: {}, err: {}, confirm: null, verTodos: false, copyTxt: '', removeEx: false,
+};
+const TABS = [['resumo', 'Resumo'], ['ano', 'Ano'], ['lan', 'Lançamentos'], ['par', 'Parcelas'], ['rec', 'Receitas'], ['contas', 'Contas'], ['inv', 'Investimentos'], ['ree', 'Reembolso'], ['cfg', 'Ajustes']];
+const SEM_MES = ['par', 'contas', 'inv', 'cfg'];
+
+const bancoNomes = () => S.cfg.bancos.map(b => b.nome).filter(Boolean);
+const catNomes = () => S.cfg.cats.map(c => c.nome).filter(Boolean);
+const contaNomes = () => bancoNomes().concat(S.cfg.formas[3] ? [S.cfg.formas[3]] : []);
+const outrasPessoas = () => S.cfg.pessoas.slice(1).filter(Boolean);
+const eu = () => S.cfg.pessoas[0];
+
+/* cores dos bancos: Nubank roxo, C6 preto, Sicredi verde, Inter laranja */
+const BK = [[/^nu(bank)?$/, '#820AD1', '#F3E8FC'], [/^c6/, '#1C1C1C', '#EEEEEE'], [/^sicredi/, '#2E9E3E', '#E6F5E8'], [/^(banco )?inter$/, '#FF7A00', '#FFF0E0']];
+function bk(nome) { const n = norm(nome).trim(); for (const b of BK) if (b[0].test(n)) return b; return null; }
+function dot(nome) { const c = bk(nome); return c ? '<i class="dot" style="background:' + c[1] + '"></i>' : ''; }
+function bkStyle(nome) { const c = bk(nome); return c ? ' style="--bk:' + c[1] + ';--bks:' + c[2] + '"' : ''; }
+
+/* ---------- armazenamento (banco do artefato, ou o navegador como reserva) ---------- */
+let DB = null, DL = null;
+const LS_KEY = 'controle-financeiro-v1';
+const chain = {};
+let cfgTimer = null, toastTimer = null;
+
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.textContent = ''; }, 3200);
+}
+function fail(e) {
+  const c = e && e.code;
+  toast(c === 'quota_exceeded' ? 'O limite de registros do app foi atingido. Apague dados antigos.'
+    : c === 'revoked' || c === 'invalid_argument' ? 'Sem permissão para salvar neste momento.'
+    : 'Não foi possível salvar. Tente de novo.');
+}
+function enqueue(id, fn) {
+  const p = (chain[id] || Promise.resolve()).catch(() => {}).then(fn);
+  chain[id] = p; return p;
+}
+function mergeCfg(b) { const c = Object.assign(clone(DEFAULT_CFG), clone(b)); delete c.t; return c; }
+function ingest(docs) {
+  TIPOS.forEach(t => { S[t] = []; });
+  docs.forEach(d => {
+    const b = d.data(); if (!b) return;
+    if (d.id === 'cfg') { if (!S.cfgPending) S.cfg = mergeCfg(b); return; }
+    if (TIPOS.indexOf(b.t) > -1) S[b.t].push(Object.assign({}, b, { id: d.id }));
+  });
+}
+function lsSave() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ cfg: S.cfg, lan: S.lan, rec: S.rec, mov: S.mov, inv: S.inv, ree: S.ree })); } catch (e) { /* sem armazenamento */ }
+}
+function lsLoad() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (j) { S.cfg = mergeCfg(j.cfg || {}); TIPOS.forEach(t => { S[t] = j[t] || []; }); return true; }
+  } catch (e) { /* ignora */ }
+  return false;
+}
+async function saveRec(t, rec) {
+  if (!rec.id) rec.id = t + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (S.mode === 'db') {
+    const body = Object.assign({}, rec, { t }); delete body.id;
+    try { await enqueue(rec.id, () => DB.doc(rec.id).set(body)); } catch (e) { fail(e); }
+  } else {
+    const arr = S[t], i = arr.findIndex(x => x.id === rec.id), r = Object.assign({}, rec, { t });
+    if (i > -1) arr[i] = r; else arr.push(r);
+    lsSave(); render();
+  }
+}
+async function delRec(t, id) {
+  if (S.mode === 'db') {
+    try { await enqueue(id, () => DB.doc(id).delete()); } catch (e) { fail(e); }
+  } else { S[t] = S[t].filter(x => x.id !== id); lsSave(); render(); }
+}
+function saveCfg() {
+  S.cfgPending = true; clearTimeout(cfgTimer);
+  cfgTimer = setTimeout(async () => {
+    if (S.mode === 'db') {
+      try { await enqueue('cfg', () => DB.doc('cfg').set(Object.assign({ t: 'cfg' }, clone(S.cfg)))); } catch (e) { fail(e); }
+    } else lsSave();
+    S.cfgPending = false;
+  }, 500);
+}
+function initStore() {
+  S.mode = 'local';
+  if (!lsLoad()) { EXAMPLES.forEach(r => S[r.t].push(clone(r))); lsSave(); }
+  S.ready = true; render();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* sem suporte */ }
+}
+
+/* ---------- formulários ---------- */
+const money = fd => fd.ty === 'money';
+const SPEC = {
+  lan: {
+    title: 'Novo lançamento', cta: 'Adicionar lançamento',
+    init: () => ({ data: todayStr(), valor: '', local: '', forma: S.cfg.formas[0], banco: '', parcelas: '', pessoa: '', rateio: '', cat: '', catOutro: '' }),
+    fields: [
+      { k: 'data', l: 'Data', ty: 'date' },
+      { k: 'valor', l: 'Valor (R$)', ty: 'money', ph: '0,00' },
+      { k: 'local', l: 'Local / descrição', ty: 'text', wide: true, ph: 'Ex.: Supermercado Silva' },
+      { k: 'forma', l: 'Forma de pagamento', ty: 'select', opts: () => S.cfg.formas.filter(Boolean) },
+      { k: 'banco', l: 'Banco / cartão', ty: 'select', opts: bancoNomes, blank: 'Nenhum (dinheiro)' },
+      { k: 'parcelas', l: 'Parcelas (crédito)', ty: 'int', ph: '1', show: f => f.forma === S.cfg.formas[0] },
+      { k: 'pessoa', l: 'Quem gastou', ty: 'select', opts: outrasPessoas, blank: 'Eu' },
+      { k: 'rateio', l: 'Parte da pessoa (%)', ty: 'money', ph: 'vazio = padrão', show: f => !!f.pessoa },
+      { k: 'cat', l: 'Categoria', ty: 'select', opts: catNomes, blank: 'Automática' },
+      { k: 'catOutro', l: 'Qual categoria? (opcional)', ty: 'text', wide: true, ph: 'Ex.: Presente, Conserto do carro', show: f => f.cat === 'Outros' },
+    ],
+    build(f) {
+      const v = parseMoney(f.valor);
+      if (!f.data) return { error: 'Informe a data.' };
+      if (!(v > 0)) return { error: 'Informe um valor maior que zero.' };
+      const p = f.parcelas === '' ? 0 : Math.floor(Number(f.parcelas));
+      if (f.parcelas !== '' && !(p >= 1 && p <= 60)) return { error: 'Parcelas: use um número de 1 a 60.' };
+      return {
+        data: f.data, local: (f.local || '').trim() || 'Sem descrição', valor: v, forma: f.forma,
+        banco: f.banco || '', cat: f.cat || '', catOutro: f.cat === 'Outros' ? (f.catOutro || '').trim() : '', pessoa: f.pessoa || '',
+        rateio: (function () { if (!f.pessoa || f.rateio === '') return ''; const r = parseMoney(f.rateio); return isNaN(r) ? '' : Math.max(0, Math.min(100, r)); })(),
+        parcelas: f.forma === S.cfg.formas[0] && p > 1 ? p : '',
+      };
+    },
+  },
+  rec: {
+    title: 'Nova receita', cta: 'Adicionar receita',
+    note: 'Não lance aqui reembolso dos pais (aba Reembolso), resgate de CDB (aba Investimentos) nem transferência entre contas (aba Contas).',
+    init: () => ({ data: todayStr(), valor: '', desc: '', cat: S.cfg.catsRec[0] || '', conta: contaNomes()[0] || '' }),
+    fields: [
+      { k: 'data', l: 'Data do recebimento', ty: 'date' },
+      { k: 'valor', l: 'Valor (R$)', ty: 'money', ph: '0,00' },
+      { k: 'desc', l: 'Descrição / fonte', ty: 'text', wide: true, ph: 'Ex.: Salário' },
+      { k: 'cat', l: 'Categoria', ty: 'select', opts: () => S.cfg.catsRec.filter(Boolean), blank: 'Sem categoria' },
+      { k: 'conta', l: 'Conta que recebeu', ty: 'select', opts: contaNomes },
+    ],
+    build(f) {
+      const v = parseMoney(f.valor);
+      if (!f.data) return { error: 'Informe a data.' };
+      if (!(v > 0)) return { error: 'Informe um valor maior que zero.' };
+      if (!f.conta) return { error: 'Escolha a conta que recebeu.' };
+      return { data: f.data, desc: (f.desc || '').trim() || 'Receita', valor: v, cat: f.cat || '', conta: f.conta };
+    },
+  },
+  mov: {
+    title: 'Nova movimentação', cta: 'Adicionar movimentação',
+    init: () => ({ data: todayStr(), tipo: 'Transferência', origem: contaNomes()[0] || '', destino: '', valor: '', obs: '' }),
+    fields: [
+      { k: 'data', l: 'Data', ty: 'date' },
+      { k: 'tipo', l: 'Tipo', ty: 'select', opts: () => ['Transferência', 'Pagamento de fatura'] },
+      { k: 'origem', l: 'Sai da conta', ty: 'select', opts: contaNomes },
+      { k: 'destino', l: f => f.tipo === 'Pagamento de fatura' ? 'Cartão pago' : 'Vai para a conta', ty: 'select', opts: f => f.tipo === 'Pagamento de fatura' ? bancoNomes() : contaNomes(), blank: 'Escolha' },
+      { k: 'valor', l: 'Valor (R$)', ty: 'money', ph: '0,00' },
+      { k: 'obs', l: 'Observação', ty: 'text', ph: 'Ex.: saque, fatura de setembro' },
+    ],
+    build(f) {
+      const v = parseMoney(f.valor);
+      if (!f.data) return { error: 'Informe a data.' };
+      if (!(v > 0)) return { error: 'Informe um valor maior que zero.' };
+      if (!f.origem) return { error: 'Escolha de qual conta o dinheiro sai.' };
+      if (!f.destino) return { error: f.tipo === 'Pagamento de fatura' ? 'Escolha o cartão que foi pago.' : 'Escolha a conta de destino.' };
+      if (f.tipo === 'Transferência' && f.origem === f.destino) return { error: 'Origem e destino precisam ser contas diferentes.' };
+      return { data: f.data, tipo: f.tipo, origem: f.origem, destino: f.destino, valor: v, obs: (f.obs || '').trim() };
+    },
+  },
+  inv: {
+    title: 'Novo CDB', cta: 'Adicionar CDB',
+    init: () => ({ data: todayStr(), banco: bancoNomes()[0] || '', desc: '', valor: '', taxa: '', pct: '', venc: '', atual: '', status: 'Ativo', dres: '', vres: '' }),
+    fields: [
+      { k: 'data', l: 'Data da aplicação', ty: 'date' },
+      { k: 'banco', l: 'Banco', ty: 'select', opts: bancoNomes },
+      { k: 'desc', l: 'Descrição', ty: 'text', wide: true, ph: 'Ex.: CDB 110% do CDI' },
+      { k: 'valor', l: 'Valor aplicado (R$)', ty: 'money', ph: '0,00' },
+      { k: 'taxa', l: 'Taxa contratada', ty: 'text', ph: '110% do CDI' },
+      { k: 'pct', l: '% do CDI (pós-fixado)', ty: 'money', ph: '110' },
+      { k: 'venc', l: 'Vencimento', ty: 'date' },
+      { k: 'atual', l: 'Valor atual (R$)', ty: 'money', ph: 'copie do app do banco' },
+      { k: 'status', l: 'Situação', ty: 'select', opts: () => ['Ativo', 'Resgatado'] },
+      { k: 'dres', l: 'Data do resgate', ty: 'date', show: f => f.status === 'Resgatado' },
+      { k: 'vres', l: 'Valor resgatado (R$)', ty: 'money', ph: 'o que caiu na conta', show: f => f.status === 'Resgatado' },
+    ],
+    build(f) {
+      const v = parseMoney(f.valor);
+      if (!f.data) return { error: 'Informe a data da aplicação.' };
+      if (!f.banco) return { error: 'Escolha o banco.' };
+      if (!(v > 0)) return { error: 'Informe o valor aplicado.' };
+      const at = f.atual === '' ? '' : parseMoney(f.atual);
+      if (f.atual !== '' && isNaN(at)) return { error: 'Valor atual inválido.' };
+      let dres = '', vres = '';
+      if (f.status === 'Resgatado') {
+        vres = parseMoney(f.vres);
+        if (!f.dres || isNaN(vres)) return { error: 'Informe a data e o valor do resgate.' };
+        dres = f.dres;
+      }
+      const pctV = f.pct === '' ? '' : parseMoney(f.pct);
+      if (f.pct !== '' && (isNaN(pctV) || pctV <= 0)) return { error: '% do CDI inválida. Use um número, como 110.' };
+      const old = UI.edit.inv ? S.inv.find(x => x.id === UI.edit.inv) : null;
+      const atualEm = at === '' ? '' : (old && old.atual === at && old.atualEm ? old.atualEm : todayStr());
+      return { data: f.data, banco: f.banco, desc: (f.desc || '').trim() || 'CDB', valor: v, taxa: (f.taxa || '').trim(), pct: pctV, venc: f.venc || '', atual: at, atualEm, status: f.status, dres, vres };
+    },
+  },
+  ree: {
+    title: 'Registrar recebimento', cta: 'Registrar recebimento',
+    init: () => ({ data: todayStr(), pessoa: UI.pessoaR || outrasPessoas()[0] || '', valor: '', conta: contaNomes()[0] || '', obs: '' }),
+    fields: [
+      { k: 'data', l: 'Data', ty: 'date' },
+      { k: 'valor', l: 'Valor recebido (R$)', ty: 'money', ph: '0,00' },
+      { k: 'pessoa', l: 'Quem pagou', ty: 'select', opts: outrasPessoas },
+      { k: 'conta', l: 'Conta que recebeu', ty: 'select', opts: contaNomes },
+      { k: 'obs', l: 'Observação', ty: 'text', ph: 'Ex.: Pix' },
+    ],
+    build(f) {
+      const v = parseMoney(f.valor);
+      if (!f.data) return { error: 'Informe a data.' };
+      if (!f.pessoa) return { error: 'Escolha quem pagou.' };
+      if (!(v > 0)) return { error: 'Informe um valor maior que zero.' };
+      if (!f.conta) return { error: 'Escolha a conta que recebeu.' };
+      return { data: f.data, pessoa: f.pessoa, valor: v, conta: f.conta, obs: (f.obs || '').trim() };
+    },
+  },
+};
+const RERENDER = { 'lan.pessoa': 1, 'lan.cat': 1, 'lan.forma': 1, 'mov.tipo': 1, 'inv.status': 1 };
+
+function toForm(name, rec) {
+  const f = {};
+  SPEC[name].fields.forEach(fd => {
+    const v = rec[fd.k];
+    f[fd.k] = money(fd) ? (v === '' || v == null ? '' : fmtInput(v)) : v == null ? '' : String(v);
+  });
+  return f;
+}
+function control(name, fd, f) {
+  const id = 'f-' + name + '-' + fd.k, v = f[fd.k] == null ? '' : f[fd.k];
+  const at = ' id="' + id + '" data-form="' + name + '" data-k="' + fd.k + '"';
+  if (fd.ty === 'select') {
+    const o = fd.opts(f).slice();
+    if (v && o.indexOf(v) < 0) o.push(v);
+    return '<select' + at + '>' + (fd.blank != null ? '<option value="">' + esc(fd.blank) + '</option>' : '') +
+      o.map(x => '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
+  }
+  const ph = fd.ph ? ' placeholder="' + esc(fd.ph) + '"' : '';
+  if (fd.ty === 'date') return '<input type="date"' + at + ' value="' + esc(v) + '">';
+  if (fd.ty === 'money') return '<input type="text" inputmode="decimal" autocomplete="off"' + at + ph + ' value="' + esc(v) + '">';
+  if (fd.ty === 'int') return '<input type="number" min="1" max="60" inputmode="numeric"' + at + ph + ' value="' + esc(v) + '">';
+  return '<input type="text" autocomplete="off"' + at + ph + ' value="' + esc(v) + '">';
+}
+function catPrev(f) {
+  if (f.cat) return 'Categoria: ' + f.cat + (f.cat === 'Outros' && (f.catOutro || '').trim() ? ' (' + f.catOutro.trim() + ')' : '');
+  if (!(f.local || '').trim()) return 'A categoria aparece sozinha a partir do local.';
+  return 'Categoria automática: ' + catFinal({ local: f.local, cat: '' }, S.cfg);
+}
+function formCard(name) {
+  const sp = SPEC[name], f = UI.forms[name] || (UI.forms[name] = sp.init()), ed = UI.edit[name];
+  const fields = sp.fields.filter(fd => !fd.show || fd.show(f)).map(fd =>
+    '<div class="field' + (fd.wide ? ' wide' : '') + '"><label for="f-' + name + '-' + fd.k + '">' +
+    esc(typeof fd.l === 'function' ? fd.l(f) : fd.l) + '</label>' + control(name, fd, f) + '</div>').join('');
+  return '<form class="card" data-formname="' + name + '" novalidate><h2 class="sec-title">' + (ed ? 'Editando' : sp.title) + '</h2>' +
+    '<div class="form">' + fields + '</div>' +
+    (name === 'lan' ? '<p class="hint" id="catprev">' + esc(catPrev(f)) + '</p>' : '') +
+    (sp.note ? '<p class="hint">' + esc(sp.note) + '</p>' : '') +
+    (UI.err[name] ? '<p class="err" role="alert">' + esc(UI.err[name]) + '</p>' : '') +
+    '<div class="actions"><button class="btn primary" type="submit">' + (ed ? 'Salvar alterações' : sp.cta) + '</button>' +
+    (ed ? '<button class="btn" type="button" data-act="cancel" data-t="' + name + '">Cancelar</button>' : '') + '</div></form>';
+}
+async function doSave(name) {
+  const f = UI.forms[name], rec = SPEC[name].build(f);
+  if (rec.error) { UI.err[name] = rec.error; render(); return; }
+  if (UI.edit[name]) rec.id = UI.edit[name];
+  UI.err[name] = ''; UI.edit[name] = null; UI.forms[name] = SPEC[name].init();
+  render();
+  await saveRec(name, rec);
+  toast('Salvo');
+}
+
+/* ---------- componentes ---------- */
+function brow(label, valueTxt, ratio, tone, sub) {
+  const w = Math.max(0, Math.min(1, ratio || 0)) * 100;
+  return '<div class="brow"><div class="brow-h"><span>' + dot(label) + esc(label) + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</span><span class="n">' + valueTxt + '</span></div>' +
+    '<div class="track"><div class="fill ' + (tone || '') + '" style="width:' + w + '%' + (!tone && bk(label) ? ';background:' + bk(label)[1] : '') + '"></div></div></div>';
+}
+function kpi(label, value, sub, tone, act) {
+  const inner = '<small>' + esc(label) + '</small><b class="n ' + (tone || '') + '">' + value + '</b>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '');
+  return act ? '<button class="kpi" data-act="tab" data-tab="' + act + '">' + inner + '</button>' : '<div class="kpi">' + inner + '</div>';
+}
+function delBtn(t, id) {
+  return UI.confirm === t + id
+    ? '<button class="x danger" data-act="del-ok" data-t="' + t + '" data-id="' + esc(id) + '">Excluir?</button>'
+    : '<button class="x" data-act="del" data-t="' + t + '" data-id="' + esc(id) + '" aria-label="Excluir">×</button>';
+}
+const exTag = r => r.ex ? '<span class="tag ex">exemplo</span>' : '';
+const byDateDesc = (a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0);
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), r = x / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * p; }
+function tick(v) { return v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : String(v); }
+
+function yearChart(ano, selIdx) {
+  const W = 720, H = 240, L = 52, R = 8, T = 14, B = 28, iw = W - L - R, ih = H - T - B;
+  const maxV = Math.max(1, ...ano.map(a => Math.max(a.gasto, a.rec)));
+  const step = niceStep(maxV / 4), top = step * 4, y = v => T + ih - (v / top) * ih;
+  const gw = iw / 12, bw = Math.min(14, gw * 0.3), y0 = T + ih;
+  const bar = (x, v, cls) => {
+    const h = (v / top) * ih; if (h < 0.5) return '';
+    const r = Math.min(4, h, bw / 2);
+    return '<path class="' + cls + '" d="M' + x + ',' + y0 + ' V' + (y0 - h + r) + ' A' + r + ',' + r + ' 0 0 1 ' + (x + r) + ',' + (y0 - h) +
+      ' H' + (x + bw - r) + ' A' + r + ',' + r + ' 0 0 1 ' + (x + bw) + ',' + (y0 - h + r) + ' V' + y0 + ' Z"/>';
+  };
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = step * i, yy = y(v); g += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text class="ax" x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + tick(v) + '</text>'; }
+  ano.forEach((a, i) => {
+    const cx = L + gw * i + gw / 2, x0 = L + gw * i;
+    if (a.idx === selIdx) g += '<rect class="selband" x="' + x0 + '" y="' + T + '" width="' + gw + '" height="' + ih + '"/>';
+    g += '<g class="bg" tabindex="0" data-tip="' + esc(JSON.stringify({ m: labelIdx(a.idx, true), r: a.rec, g: a.gasto })) + '" aria-label="' + esc(labelIdx(a.idx, true) + ': receitas ' + brl(a.rec) + ', gastos ' + brl(a.gasto)) + '">' +
+      '<rect class="hit" x="' + x0 + '" y="' + T + '" width="' + gw + '" height="' + ih + '"/>' +
+      bar(cx - bw - 1, a.rec, 's-rec') + bar(cx + 1, a.gasto, 's-gas') +
+      '<text class="ax" x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle">' + a.mes + '</text></g>';
+  });
+  return '<div class="legend"><span class="l1"><i></i>Receitas</span><span class="l2"><i></i>Gastos</span></div>' +
+    '<div class="chart" id="chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Receitas e gastos por mês">' + g + '</svg><div class="tip" id="tip" hidden></div></div>';
+}
+
+/* ---------- telas ---------- */
+function viewResumo() {
+  const R = computeResumo(S, UI.idx, UI.todos), C = computeContas(S);
+  const maxF = Math.max(1, ...R.forma.map(x => x.v)), maxB = Math.max(1, ...R.bancos.map(x => x.v), R.semBanco);
+  const faturas = R.faturas.map(f => brow(f.nome, brl(f.v), f.pct, f.pct > 1 ? 'bad' : f.pct >= 0.8 ? 'warn' : '',
+    (f.fech ? 'fecha dia ' + f.fech : 'sem dia de fechamento') + (f.venc ? ' · vence ' + f.venc : '') +
+    (f.limite ? ' · ' + pct(f.pct || 0) + ' do limite' : '') + (f.pct > 1 ? ' · acima do limite' : ''))).join('');
+  const cats = R.cats.map(c => brow(c.nome, brl(c.v) + (c.orc ? ' <span class="sub">de ' + brl(c.orc) + '</span>' : ''),
+    c.pct == null ? (c.v > 0 ? 1 : 0) : c.pct, c.pct > 1 ? 'bad' : c.pct >= 0.8 ? 'warn' : '',
+    c.pct > 1 ? 'acima do orçamento em ' + brl(-c.saldo) : c.orc ? 'saldo ' + brl(c.saldo) : '')).join('');
+  const anoRows = R.ano.map(a => '<tr class="' + (a.idx === UI.idx ? 'sel' : '') + '"><td>' + a.mes + '</td><td>' + brl(a.gasto) + '</td><td>' + brl(a.rec) + '</td><td class="' + (a.resultado < 0 ? 'bad' : '') + '">' + brl(a.resultado) + '</td></tr>').join('');
+  const tg = sumBy(R.ano, a => a.gasto), tr = sumBy(R.ano, a => a.rec);
+  return '<div class="kpis">' +
+    kpi('Gasto no mês', brl(R.total), UI.todos ? 'inclui a parte dos outros' : 'só a minha parte') +
+    kpi('Receitas no mês', brl(R.recTotal)) +
+    kpi('Resultado', brl(R.resultado), 'receitas menos gastos', R.resultado < 0 ? 'bad' : 'good') +
+    kpi('Patrimônio', brl(C.patrimonio), 'contas + CDB', '', 'contas') + '</div>' +
+    '<div class="bar-tools"><span class="sub">Gastos de terceiros</span><div class="seg" role="group" aria-label="Gastos de terceiros">' +
+    '<button data-act="todos" data-v="0" aria-pressed="' + !UI.todos + '">Só os meus</button><button data-act="todos" data-v="1" aria-pressed="' + UI.todos + '">Todos</button></div>' +
+    '<span class="sub">As faturas sempre incluem tudo.</span></div>' +
+    '<div class="grid">' +
+    '<section class="card"><h2 class="sec-title">Faturas dos cartões <span class="r n">' + brl(R.faturaTotal) + '</span></h2>' + (faturas || '<p class="empty">Cadastre seus bancos em Ajustes.</p>') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Gasto por forma de pagamento</h2>' +
+    R.forma.map(f => brow(f.nome, brl(f.v), f.v / maxF, '', R.total ? pct(f.v / R.total) + ' do total' : '')).join('') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Categorias x orçamento</h2>' + (cats || '<p class="empty">Cadastre categorias em Ajustes.</p>') +
+    (R.catResto ? brow('Sem categoria cadastrada', brl(R.catResto), 1, 'warn', '') : '') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Gasto por banco</h2>' +
+    R.bancos.map(b => brow(b.nome, brl(b.v), b.v / maxB, '', R.total ? pct(b.v / R.total) + ' do total' : '')).join('') +
+    brow('Dinheiro / sem banco', brl(R.semBanco), R.semBanco / maxB, '', '') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Receitas do mês <span class="r n">' + brl(R.recTotal) + '</span></h2>' +
+    (R.recTotal ? R.recCats.concat(R.recOutras ? [{ nome: 'Outras / sem categoria', v: R.recOutras }] : []).filter(c => c.v).map(c => brow(c.nome, brl(c.v), c.v / R.recTotal, '', pct(c.v / R.recTotal) + ' do total')).join('')
+      : '<p class="empty">Nenhuma receita neste mês. Registre na aba Receitas.</p>') + '</section>' +
+    '</div>' +
+    '<section class="card"><h2 class="sec-title">Visão do ano ' + idxYM(UI.idx).y + '</h2>' + yearChart(R.ano, UI.idx) +
+    '<div class="scroll"><table class="tbl" style="margin-top:12px"><thead><tr><th>Mês</th><th>Gastos</th><th>Receitas</th><th>Resultado</th></tr></thead><tbody>' + anoRows +
+    '</tbody><tfoot><tr><td>Ano</td><td>' + brl(tg) + '</td><td>' + brl(tr) + '</td><td class="' + (tr - tg < 0 ? 'bad' : '') + '">' + brl(tr - tg) + '</td></tr></tfoot></table></div></section>';
+}
+
+function viewAno() {
+  const y = idxYM(UI.idx).y, A = computeAno(S, y, UI.todos);
+  const maxC = Math.max(1, ...A.cats.map(c => c.v)), maxR = Math.max(1, ...A.recs.map(c => c.v)), maxT = Math.max(1, ...A.tops.map(c => c.v));
+  const guard = A.totR > 0 ? A.resultado / A.totR : null;
+  let acc = 0;
+  const rows = A.meses.map(a => { acc += a.resultado; return '<tr><td>' + a.mes + '</td><td>' + brl(a.gasto) + '</td><td>' + brl(a.rec) + '</td><td class="' + (a.resultado < 0 ? 'bad' : '') + '">' + brl(a.resultado) + '</td><td class="' + (acc < 0 ? 'bad' : '') + '">' + brl(acc) + '</td></tr>'; }).join('');
+  const terc = A.terceiros.map(t => brow(t.nome, brl(t.saldo), Math.min(1, Math.abs(t.saldo) / Math.max(1, t.cobrado)), t.saldo > 0.5 ? 'warn' : '', 'cobrado ' + brl(t.cobrado) + ' · recebido ' + brl(t.recebido) + (t.saldo > 0.5 ? ' · falta receber' : ''))).join('');
+  const I = A.inv;
+  const neutSec = A.neutras.length ? '<section class="card"><h2 class="sec-title">Fora do resultado</h2><p class="sub">Dinheiro que entrou e saiu mas não é receita nem gasto: empréstimos e acertos com a Paola.</p>' + A.neutras.map(n => brow(n.nome, brl(n.entra - n.sai), 0, '', 'entrou ' + brl(n.entra) + ' · saiu ' + brl(n.sai))).join('') + '</section>' : '';
+  const pend = A.pendG || A.pendR ? '<section class="card"><h2 class="sec-title">Ainda a classificar</h2><p class="sub">Fica fora das contas acima até você explicar: receitas de ' + brl(A.pendR) + ' e saídas de ' + brl(A.pendG) + '. Veja pela categoria "A classificar" em Receitas e em Lançamentos.</p></section>' : '';
+  return '<div class="kpis">' +
+    kpi('Receitas em ' + y, brl(A.totR), 'sem o que está a classificar') +
+    kpi('Gastos em ' + y, brl(A.totG), UI.todos ? 'inclui a parte dos outros' : 'só a minha parte') +
+    kpi('Resultado do ano', brl(A.resultado), guard == null ? 'receitas menos gastos' : (guard >= 0 ? 'sobrou ' : 'faltou ') + pct(Math.abs(guard)) + ' das receitas', A.resultado < 0 ? 'bad' : 'good') +
+    kpi('Média de gasto por mês', brl(A.media), A.nMeses + ' meses com gasto') + '</div>' +
+    '<div class="bar-tools"><span class="sub">Gastos de terceiros</span><div class="seg" role="group" aria-label="Gastos de terceiros">' +
+    '<button data-act="todos" data-v="0" aria-pressed="' + !UI.todos + '">Só os meus</button><button data-act="todos" data-v="1" aria-pressed="' + UI.todos + '">Todos</button></div>' +
+    '<span class="sub">O ano segue o mês escolhido.</span></div>' + pend + neutSec +
+    '<section class="card"><h2 class="sec-title">Mês a mês</h2>' + yearChart(A.meses, UI.idx) +
+    '<div class="scroll"><table class="tbl" style="margin-top:12px"><thead><tr><th>Mês</th><th>Gastos</th><th>Receitas</th><th>Resultado</th><th>Acumulado</th></tr></thead><tbody>' + rows +
+    '</tbody><tfoot><tr><td>Ano</td><td>' + brl(A.totG) + '</td><td>' + brl(A.totR) + '</td><td class="' + (A.resultado < 0 ? 'bad' : '') + '">' + brl(A.resultado) + '</td><td></td></tr></tfoot></table></div>' +
+    (A.consorcio > 0 ? '<p class="sub" style="margin-top:8px">Dos gastos, ' + brl(A.consorcio) + ' são consórcio (poupança, não consumo). Sem ele, o resultado seria ' + brl(A.resultado + A.consorcio) + '.</p>' : '') +
+    (A.maior ? '<p class="sub" style="margin-top:8px">Mês de maior gasto: ' + A.maior.mes + ' (' + brl(A.maior.gasto) + '). Menor: ' + A.menor.mes + ' (' + brl(A.menor.gasto) + ').</p>' : '') + '</section>' +
+    '<div class="grid">' +
+    '<section class="card"><h2 class="sec-title">Gastos por categoria <span class="r n">' + brl(A.totG) + '</span></h2>' +
+    (A.cats.map(c => brow(c.nome, brl(c.v), c.v / maxC, '', (A.totG ? pct(c.v / A.totG) + ' do total · ' : '') + brl(c.v / Math.max(1, A.nMeses)) + ' por mês')).join('') || '<p class="empty">Sem gastos neste ano.</p>') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Receitas por categoria <span class="r n">' + brl(A.totR) + '</span></h2>' +
+    (A.recs.map(c => brow(c.nome, brl(c.v), c.v / maxR, '', A.totR ? pct(c.v / A.totR) + ' do total' : '')).join('') || '<p class="empty">Sem receitas neste ano.</p>') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Onde mais gastei</h2>' +
+    (A.tops.map(c => brow(c.nome, brl(c.v), c.v / maxT, '', '')).join('') || '<p class="empty">Sem gastos neste ano.</p>') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Gasto com terceiros</h2><p class="sub">Acumulado desde ' + (S.cfg.reembDesde ? fmtDate(S.cfg.reembDesde) : 'o início') + ', até dezembro.</p>' + (terc || '<p class="empty">Cadastre pessoas em Ajustes.</p>') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Investimentos hoje</h2><div class="kpis">' + kpi('Aplicado', brl(I.aplicado)) + kpi('Valor atual (bruto)', brl(I.atual), 'rendeu ' + brl(I.rend)) + kpi('Líquido estimado', brl(I.liqTotal), 'após impostos de ' + brl(I.irTotal)) + '</div></section>' +
+    '</div>';
+}
+
+function viewLan() {
+  const all = enrichAll(S), list = all.filter(l => UI.verTodos || l.idxC === UI.idx).sort(byDateDesc), tot = sumBy(list, l => num(l.valor));
+  const items = list.map(l => '<div class="item"><button class="item-main" data-act="edit" data-t="lan" data-id="' + esc(l.id) + '"><span class="t1">' + esc(l.local) + exTag(l) + '</span>' +
+    '<span class="t2">' + fmtDM(l.data) + ' · ' + esc(l.forma) + (l.banco ? ' · ' + dot(l.banco) + esc(l.banco) : '') + ' · ' + esc(l.catF) + (l.catOutro ? ' (' + esc(l.catOutro) + ')' : '') +
+    (l.pessoaF !== eu() ? ' · <b>' + esc(l.pessoaF) + (l.pP < 1 ? ' ' + pct(l.pP) : '') + '</b>' : '') + (l.n > 1 ? ' · ' + l.n + 'x de ' + brl(l.vparc) : '') + '</span></button>' +
+    '<span class="amt">' + brl(l.valor) + '</span>' + delBtn('lan', l.id) + '</div>').join('');
+  return formCard('lan') + '<section class="card"><h2 class="sec-title">' + (UI.verTodos ? 'Todos os lançamentos' : 'Lançamentos de ' + labelIdx(UI.idx, true)) + '<span class="r n">' + brl(tot) + '</span></h2>' +
+    '<label class="check"><input type="checkbox" id="vertodos" data-act-change="vertodos"' + (UI.verTodos ? ' checked' : '') + '> Mostrar todos os meses</label>' +
+    '<div class="list" style="margin-top:8px">' + (items || '<p class="empty">Nenhum lançamento ' + (UI.verTodos ? 'ainda' : 'neste mês') + '. Preencha o formulário acima.</p>') + '</div></section>';
+}
+
+function viewRec() {
+  const list = S.rec.filter(r => UI.verTodos || idxOfDate(r.data) === UI.idx).sort(byDateDesc), tot = sumBy(list, r => num(r.valor));
+  const items = list.map(r => '<div class="item"><button class="item-main" data-act="edit" data-t="rec" data-id="' + esc(r.id) + '"><span class="t1">' + esc(r.desc) + exTag(r) + '</span>' +
+    '<span class="t2">' + fmtDM(r.data) + (r.cat ? ' · ' + esc(r.cat) : '') + ' · ' + esc(r.conta) + '</span></button><span class="amt good">' + brl(r.valor) + '</span>' + delBtn('rec', r.id) + '</div>').join('');
+  return formCard('rec') + '<section class="card"><h2 class="sec-title">' + (UI.verTodos ? 'Todas as receitas' : 'Receitas de ' + labelIdx(UI.idx, true)) + '<span class="r n">' + brl(tot) + '</span></h2>' +
+    '<label class="check"><input type="checkbox" id="vertodos" data-act-change="vertodos"' + (UI.verTodos ? ' checked' : '') + '> Mostrar todos os meses</label>' +
+    '<div class="list" style="margin-top:8px">' + (items || '<p class="empty">Nenhuma receita ' + (UI.verTodos ? 'ainda' : 'neste mês') + '.</p>') + '</div></section>';
+}
+
+function viewContas() {
+  const C = computeContas(S);
+  const part = (lab, v, sign) => v ? '<dt>' + lab + '</dt><dd>' + sign + brl(v) + '</dd>' : '';
+  const cards = C.rows.map(r => '<article class="acct"' + bkStyle(r.nome) + '><div class="acct-h"><h3>' + dot(r.nome) + esc(r.nome) + '</h3><span class="amt ' + (r.saldo < 0 ? 'bad' : '') + '">' + brl(r.saldo) + '</span></div>' +
+    '<dl class="parts"><dt>Saldo inicial</dt><dd>' + brl(r.ini) + '</dd>' +
+    part('Receitas', r.receitas, '+') + part('Reembolsos recebidos', r.reemb, '+') + part('Transferências recebidas', r.transfIn, '+') + part('Resgates de CDB', r.resgates, '+') +
+    part('Gastos em Pix, débito ou dinheiro', r.gastos, '−') + part('Faturas pagas', r.faturas, '−') + part('Transferências enviadas', r.transfOut, '−') + part('Aplicações em CDB', r.aplic, '−') + '</dl>' +
+    (r.cash ? '' : '<div class="acct-f"><span>CDB <b class="n">' + brl(r.cdb) + '</b></span><span>Total <b class="n">' + brl(r.total) + '</b></span></div>') + '</article>').join('');
+  const movs = S.mov.slice().sort(byDateDesc).map(m => '<div class="item"><button class="item-main" data-act="edit" data-t="mov" data-id="' + esc(m.id) + '"><span class="t1">' + esc(m.tipo) + exTag(m) +
+    (m.data < C.start ? '<span class="tag warn">antes do início</span>' : '') + '</span><span class="t2">' + fmtDM(m.data) + ' · ' + esc(m.origem) + ' → ' + esc(m.destino) + (m.obs ? ' · ' + esc(m.obs) : '') + '</span></button>' +
+    '<span class="amt">' + brl(m.valor) + '</span>' + delBtn('mov', m.id) + '</div>').join('');
+  const ini = '<details class="card"><summary>Ponto de partida: data de início e saldos iniciais</summary><p class="hint">Os saldos iniciais valem na data de início. Lançamentos, receitas e movimentações anteriores a ela não mexem nos saldos. Os valores que já estão aqui são exemplos: troque pelos seus.</p>' +
+    '<div class="form" style="margin-top:12px"><div class="field"><label for="c-inicio">Data de início do controle</label><input type="date" id="c-inicio" data-cfg="inicio" data-kind="date" value="' + esc(S.cfg.inicio) + '"></div>' +
+    S.cfg.bancos.map((b, i) => b.nome ? '<div class="field"><label for="c-s' + i + '">Saldo inicial · ' + esc(b.nome) + '</label><input type="text" inputmode="decimal" id="c-s' + i + '" data-cfg="bancos.' + i + '.saldo" data-kind="money" value="' + esc(fmtInput(b.saldo)) + '"></div>' : '').join('') +
+    '<div class="field"><label for="c-sd">Saldo inicial · ' + esc(S.cfg.formas[3] || 'Dinheiro') + '</label><input type="text" inputmode="decimal" id="c-sd" data-cfg="saldoDinheiro" data-kind="money" value="' + esc(fmtInput(S.cfg.saldoDinheiro)) + '"></div></div></details>';
+  const avisos = (C.semBanco > 0 ? '<div class="warnbox">Há ' + brl(C.semBanco) + ' em gastos de Pix ou débito sem banco informado. Eles não entram em nenhuma conta. Abra o lançamento e escolha o banco.</div>' : '') +
+    (C.confCdb !== 0 ? '<div class="warnbox bad">Há ' + brl(C.confCdb) + ' em CDB num banco que não está cadastrado em Ajustes.</div>' : '');
+  return '<section class="card"><h2 class="sec-title">Patrimônio total</h2><p class="hero n">' + brl(C.patrimonio) + '</p>' +
+    '<p class="sub" style="margin:6px 0 0">Em contas <b class="n">' + brl(C.totalSaldo) + '</b> · em CDB <b class="n">' + brl(C.cdbTotal) + '</b></p></section>' +
+    avisos + '<div class="accts">' + cards + '</div>' +
+    '<p class="hint" style="margin:0">Gastos no crédito só saem da conta quando você registra o pagamento da fatura, em Movimentações abaixo.</p>' + ini +
+    formCard('mov') + '<section class="card"><h2 class="sec-title">Movimentações</h2><div class="list">' + (movs || '<p class="empty">Nenhuma movimentação ainda.</p>') + '</div></section>';
+}
+
+function viewInv() {
+  const I = computeInv(S, todayStr());
+  const cards = I.rows.map(r => {
+    const venc = r.dias == null ? '' : r.dias < 0 ? '<span class="tag">vencido há ' + (-r.dias) + ' dias</span>' : r.dias <= 30 ? '<span class="tag warn">vence em ' + r.dias + ' dias</span>' : '<span class="sub"> vence em ' + r.dias + ' dias</span>';
+    return '<div class="item inv"><button class="item-main" data-act="edit" data-t="inv" data-id="' + esc(r.id) + '"><span class="t1">' + esc(r.desc) + exTag(r) + (r.res ? '<span class="tag warn">resgatado</span>' : '') + '</span>' +
+      '<span class="t2">' + dot(r.banco) + esc(r.banco) + ' · aplicado ' + fmtDM(r.data) + (r.taxa ? ' · ' + esc(r.taxa) : '') + (r.venc ? ' · vence ' + fmtDate(r.venc) : '') + '</span>' +
+      '<span class="t2">Aplicado ' + brl(r.valor) + ' · ' + (r.res ? 'resgatado ' + brl(r.vres) : 'hoje ' + brl(r.hojeV)) + ' · rendimento <b class="' + (r.rend < 0 ? 'bad' : 'good') + '">' + brl(r.rend) + (r.rentab != null ? ' (' + pct(r.rentab, 1) + ')' : '') + '</b> ' + venc + '</span>' +
+      (r.res ? '' : '<span class="t2">Líquido estimado <b>' + brl(r.liq) + '</b> · IR ' + pct(r.aliq, 1) + ' (' + brl(r.ir) + ')' + (r.iof > 0 ? ' · IOF ' + brl(r.iof) : '') + (r.pct ? ' · ' + r.pct + '% do CDI' : '') + (r.atualEm ? ' · valor de ' + fmtDate(r.atualEm) : '') + '</span>') + '</button>' +
+      (r.res ? '<span></span>' : '<span class="field" style="width:130px"><label class="sub" for="ia-' + esc(r.id) + '">Valor atual</label><input type="text" inputmode="decimal" id="ia-' + esc(r.id) + '" data-inv-atual="' + esc(r.id) + '" value="' + esc(fmtInput(r.atual === '' ? '' : r.atual)) + '" placeholder="' + esc(fmtInput(r.valor)) + '"></span>') +
+      '<button class="btn sm" data-act="edit" data-t="inv" data-id="' + esc(r.id) + '">Editar</button>' + delBtn('inv', r.id) + '</div>';
+  }).join('');
+  return '<div class="kpis">' + kpi('Aplicado (CDBs ativos)', brl(I.aplicado)) + kpi('Valor atual (bruto)', brl(I.atual)) + kpi('Líquido estimado', brl(I.liqTotal), 'após impostos de ' + brl(I.irTotal)) +
+    kpi('Rendimento', brl(I.rend), I.rentab == null ? '' : pct(I.rentab, 2) + ' sobre o aplicado', I.rend < 0 ? 'bad' : 'good') + kpi('Já realizado', brl(I.realizado), 'CDBs resgatados') + '</div>' +
+    '<p class="hint" style="margin:0">O "Valor atual" é o valor bruto. Para atualizar com o CDI dos últimos dias úteis, peça ao Claude: "atualizar rendimentos". O imposto (IR regressivo e IOF dos primeiros 30 dias) e o valor líquido são estimativas. Você também pode digitar o valor do app do banco.</p>' +
+    formCard('inv') + '<section class="card"><h2 class="sec-title">Seus CDBs</h2><div class="list">' + (cards || '<p class="empty">Nenhum CDB cadastrado.</p>') + '</div></section>';
+}
+
+function viewRee() {
+  const ps = outrasPessoas();
+  if (!ps.length) return '<section class="card"><p class="empty">Cadastre as pessoas que usam o seu cartão em Ajustes para controlar os reembolsos.</p></section>';
+  if (!UI.pessoaR || ps.indexOf(UI.pessoaR) < 0) UI.pessoaR = ps[0];
+  const p = UI.pessoaR, R = computeReembolso(S, p, UI.idx);
+  const itens = R.itens.map(i => '<div class="item"><div class="item-main"><span class="t1">' + esc(i.local || 'Sem descrição') + '</span><span class="t2">' + fmtDM(i.data) + ' · ' + esc(i.forma) + (i.banco ? ' · ' + esc(i.banco) : '') + ' · ' + esc(i.parcela) + (i.parte < 1 ? ' · ' + pct(i.parte) + ' de ' + brl(i.cheio) : '') + '</span></div><span class="amt">' + brl(i.valor) + '</span><span></span></div>').join('');
+  const rcb = S.ree.filter(r => r.pessoa === p).sort(byDateDesc).map(r => '<div class="item"><button class="item-main" data-act="edit" data-t="ree" data-id="' + esc(r.id) + '"><span class="t1">' + brl(r.valor) + exTag(r) + '</span><span class="t2">' + fmtDate(r.data) + ' · ' + esc(r.conta) + (r.obs ? ' · ' + esc(r.obs) : '') + '</span></button><span></span>' + delBtn('ree', r.id) + '</div>').join('');
+  const ano = R.ano.map(a => '<tr class="' + (a.idx === UI.idx ? 'sel' : '') + '"><td>' + a.mes + '</td><td>' + brl(a.cobrado) + '</td><td>' + brl(a.recebido) + '</td><td>' + brl(a.saldo) + '</td></tr>').join('');
+  return '<div class="bar-tools"><label class="sub" for="pessoaR">Pessoa</label><select id="pessoaR" data-pessoa style="width:auto;min-width:160px">' + ps.map(x => '<option' + (x === p ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
+    '<div class="kpis">' + kpi('Cobrado no mês', brl(R.cobrado), 'crédito ' + brl(R.credito) + ' · outros ' + brl(R.outros)) + kpi('Acumulado até o mês', brl(R.acumulado)) +
+    kpi('Já recebido', brl(R.recebido)) + kpi('Saldo a receber', brl(R.saldo), '', R.saldo > 0.005 ? 'bad' : 'good') + '</div>' +
+    '<section class="card"><h2 class="sec-title">Itens cobrados em ' + labelIdx(UI.idx, true) + '<span class="r n">' + brl(R.cobrado) + '</span></h2><div class="list">' +
+    (itens || '<p class="empty">Nada cobrado de ' + esc(p) + ' neste mês. Lance os gastos em Lançamentos, escolhendo "' + esc(p) + '" em Quem gastou.</p>') + '</div>' +
+    '<div class="actions"><button class="btn primary" data-act="copiar">Copiar lista para enviar</button></div>' +
+    (UI.copyTxt ? '<p class="hint">Seu navegador não deixou copiar sozinho. Selecione o texto abaixo e copie.</p><textarea class="copybox" id="copybox" readonly>' + esc(UI.copyTxt) + '</textarea>' : '') + '</section>' +
+    formCard('ree') + '<section class="card"><h2 class="sec-title">Recebimentos de ' + esc(p) + '</h2><div class="list">' + (rcb || '<p class="empty">Nenhum recebimento registrado.</p>') + '</div></section>' +
+    '<section class="card"><h2 class="sec-title">Ano ' + idxYM(UI.idx).y + '</h2><div class="scroll"><table class="tbl"><thead><tr><th>Mês</th><th>Cobrado</th><th>Recebido</th><th>Saldo acumulado</th></tr></thead><tbody>' + ano + '</tbody></table></div></section>';
+}
+
+function viewPar() {
+  const now = new Date(), idxH = mIdx(now.getFullYear(), now.getMonth() + 1), P = computeParcelas(S, idxH);
+  const filt = UI.parPessoa || 'todas';
+  const lista = P.rows.filter(r => filt === 'todas' || r.pessoaF === filt);
+  const maxM = Math.max(1, ...P.meses.map(m => m.total));
+  const meses = P.meses.map(m => brow(labelIdx(m.idx, true), brl(m.total), m.total / maxM, '',
+    m.por.map(x => esc(x.nome) + ' ' + brl(x.v)).join(' · ') || 'nenhuma parcela')).join('');
+  const lim = P.limites.filter(l => l.falta > 0.005 || l.limite > 0).map(l => brow(l.nome, brl(l.falta), l.pct == null ? (l.falta > 0 ? 1 : 0) : l.pct,
+    l.pct > 1 ? 'bad' : l.pct >= 0.8 ? 'warn' : '', l.limite > 0 ? pct(l.pct || 0) + ' do limite de ' + brl(l.limite) : 'sem limite cadastrado')).join('');
+  const items = lista.map(r => '<div class="item"><div class="item-main"><span class="t1">' + esc(r.local) + exTag(r) + '</span>' +
+    '<span class="t2">' + (r.atual === 0 ? 'começa em ' + labelIdx(r.idxF) : 'parcela ' + r.atual + '/' + r.n) + ' · ' + dot(r.banco) + esc(r.banco || 'sem banco') +
+    (r.pessoaF !== eu() ? ' · <b>' + esc(r.pessoaF) + '</b>' : '') + ' · ' + brl(r.vparc) + ' por mês · última em ' + labelIdx(r.last) + ' · ' + r.restantes + (r.restantes === 1 ? ' parcela restante' : ' parcelas restantes') + '</span>' +
+    '<div class="track"><div class="fill" style="width:' + (r.atual / r.n * 100) + '%"></div></div></div>' +
+    '<span class="amt">' + brl(r.falta) + '<span class="sub" style="display:block;font-weight:400;text-align:right">falta pagar</span></span><span></span></div>').join('');
+  return '<div class="kpis">' + kpi('Ainda a pagar', brl(P.total), 'inclui a parcela deste mês') + kpi('Parcelas deste mês', brl(P.esteMes), 'já na fatura atual') +
+    kpi('Compras parceladas', String(P.ativas), 'em andamento') + kpi('Última parcela', P.ultima == null ? '-' : labelIdx(P.ultima), 'quando tudo quita') + '</div>' +
+    '<div class="grid"><section class="card"><h2 class="sec-title">Parcelas por fatura, próximos 12 meses</h2>' + meses + '</section>' +
+    '<section class="card"><h2 class="sec-title">Limite comprometido por cartão</h2>' + (lim || '<p class="empty">Nada parcelado em aberto.</p>') +
+    '<p class="hint">Soma o que falta pagar das compras parceladas em cada cartão, de todas as pessoas. É a parte do limite que continua ocupada nos próximos meses.</p></section></div>' +
+    '<section class="card"><h2 class="sec-title">Compras parceladas em andamento<span class="r n">' + brl(sumBy(lista, r => r.falta)) + '</span></h2>' +
+    '<div class="bar-tools" style="margin-bottom:8px"><label class="sub" for="parPessoa">Mostrar</label><select id="parPessoa" data-par-pessoa style="width:auto;min-width:160px"><option value="todas">Todas as pessoas</option>' +
+    S.cfg.pessoas.filter(Boolean).map(x => '<option value="' + esc(x) + '"' + (x === filt ? ' selected' : '') + '>' + (x === eu() ? esc(x) + ' (minhas)' : esc(x)) + '</option>').join('') + '</select></div>' +
+    '<div class="list">' + (items || '<p class="empty">Nenhuma compra parcelada em andamento. Lance uma compra no crédito com 2 ou mais parcelas em Lançamentos e ela aparece aqui.</p>') + '</div>' +
+    '<p class="hint">Para corrigir uma compra, abra a aba Lançamentos e toque nela.</p></section>';
+}
+
+function cfgRows(list, cols, addLabel, min) {
+  const arr = S.cfg[list];
+  const rows = arr.map((row, i) => '<div class="cfg-row">' + cols.map(c => {
+    const path = list + '.' + i + (c.k ? '.' + c.k : ''), v = c.k ? row[c.k] : row, id = 'c-' + list + i + (c.k || '');
+    let inp;
+    if (c.ty === 'cat') inp = '<select id="' + id + '" data-cfg="' + path + '" data-kind="text">' + catNomes().concat(row[c.k] && catNomes().indexOf(row[c.k]) < 0 ? [row[c.k]] : []).map(x => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
+    else inp = '<input id="' + id + '" data-cfg="' + path + '" data-kind="' + (c.ty || 'text') + '" ' + (c.ty === 'num' ? 'type="number" inputmode="numeric"' : 'type="text"' + (c.ty === 'money' ? ' inputmode="decimal"' : '')) + ' value="' + esc(c.ty === 'money' ? fmtInput(v) : v) + '">';
+    return '<label class="cell"><span>' + c.l + '</span>' + inp + '</label>';
+  }).join('') + (i < (min || 0) ? '<span></span>' : '<button class="x" data-act="cfg-del" data-list="' + list + '" data-i="' + i + '" aria-label="Remover">×</button>') + '</div>').join('');
+  return rows + '<button class="btn" data-act="cfg-add" data-list="' + list + '">' + addLabel + '</button>';
+}
+function viewCfg() {
+  const nEx = TIPOS.reduce((s, t) => s + S[t].filter(r => r.ex).length, 0);
+  const modo = S.mode === 'db' ? 'Seus dados ficam salvos no artefato e só o dono enxerga.' : 'Seus dados ficam só neste navegador. Eles não aparecem em outros aparelhos.';
+  return '<section class="card"><h2 class="sec-title">Bancos e cartões</h2><p class="hint" style="margin:0 0 12px">Fechamento e vencimento definem em qual fatura cada compra no crédito cai. Os dias e limites que já estão aqui são exemplos: ajuste. Renomear um banco não atualiza lançamentos antigos.</p>' +
+    cfgRows('bancos', [{ k: 'nome', l: 'Nome' }, { k: 'fech', l: 'Fecha dia', ty: 'num' }, { k: 'venc', l: 'Vence dia', ty: 'num' }, { k: 'limite', l: 'Limite (R$)', ty: 'money' }], 'Adicionar banco') + '</section>' +
+    '<div class="grid"><section class="card"><h2 class="sec-title">Categorias de gasto e orçamento mensal</h2>' + cfgRows('cats', [{ k: 'nome', l: 'Categoria' }, { k: 'orc', l: 'Orçamento (R$)', ty: 'money' }], 'Adicionar categoria') + '</section>' +
+    '<section class="card"><h2 class="sec-title">Categoria automática</h2><p class="hint" style="margin:0 0 12px">Se o local contiver a palavra (sem diferenciar acento ou maiúscula), a categoria é aplicada. Vale a primeira regra da lista.</p>' +
+    cfgRows('regras', [{ k: 'p', l: 'Se o local contiver' }, { k: 'c', l: 'Categoria', ty: 'cat' }], 'Adicionar regra') + '</section></div>' +
+    '<div class="grid"><section class="card"><h2 class="sec-title">Pessoas</h2><p class="hint" style="margin:0 0 12px">A primeira é você. As outras são quem usa o seu cartão e te reembolsa.</p>' +
+    cfgRows('pessoas', [{ l: 'Nome' }], 'Adicionar pessoa', 1) + '</section>' +
+    '<section class="card"><h2 class="sec-title">Categorias de receita</h2>' + cfgRows('catsRec', [{ l: 'Categoria' }], 'Adicionar categoria') + '</section></div>' +
+    '<section class="card"><h2 class="sec-title">Reembolsos</h2><p class="hint" style="margin:0 0 12px">Parte do gasto que cada pessoa te reembolsa: 100% para quem paga tudo (pais, empresa) e 50% para quem divide com você (Paola). Dá para mudar em cada lançamento.</p>' +
+    '<div class="form">' + outrasPessoas().map((n, i) => '<div class="field"><label for="c-rat' + i + '">' + esc(n) + ' paga (%)</label><input id="c-rat' + i + '" type="text" inputmode="decimal" data-cfg="rateios.' + esc(n) + '" data-kind="money" value="' + esc(fmtInput(S.cfg.rateios && S.cfg.rateios[n] != null ? S.cfg.rateios[n] : 100)) + '"></div>').join('') +
+    '<div class="field"><label for="c-rd">Controlar reembolsos a partir de</label><input type="date" id="c-rd" data-cfg="reembDesde" data-kind="date" value="' + esc(S.cfg.reembDesde || S.cfg.inicio) + '"></div></div>' +
+    '<p class="hint">O saldo a receber só soma parcelas desse mês em diante. O que veio antes é considerado já acertado.</p></section>' +
+    '<section class="card"><h2 class="sec-title">Seus dados</h2><p class="hint" style="margin:0 0 12px">' + esc(modo) + '</p><div class="actions" style="margin-top:0">' +
+    '<button class="btn primary" data-act="export">Exportar Backup (JSON)</button>' +
+    '<button class="btn" data-act="import">Importar Backup</button>' +
+    (nEx ? (UI.removeEx ? '<button class="btn danger" data-act="rm-ex-ok">Apagar ' + nEx + ' exemplos?</button>' : '<button class="btn" data-act="rm-ex">Remover dados de exemplo (' + nEx + ')</button>') : '') + '</div>' +
+    (UI.impPend ? '<div class="warnbox" role="alert" style="margin-top:12px;padding:12px;border-radius:12px;background:var(--warn-soft);color:var(--warn)"><b>Substituir todos os dados atuais?</b><br>O backup tem ' + UI.impPend.lan.length + ' lançamentos, ' + UI.impPend.rec.length + ' receitas, ' + UI.impPend.mov.length + ' movimentos, ' + UI.impPend.inv.length + ' investimentos e ' + UI.impPend.ree.length + ' reembolsos. O que está no aparelho agora será apagado.<div class="actions"><button class="btn danger" data-act="imp-ok">Substituir</button><button class="btn" data-act="imp-no">Cancelar</button></div></div>' : '') +
+    '<p class="hint">Faça o backup de vez em quando: os dados ficam só neste navegador e somem se você limpar os dados do site.</p>' +
+    '<p class="hint">Os saldos iniciais, bancos, categorias e regras que vieram prontos também são exemplos. Ajuste-os acima e em Contas.</p></section>';
+}
+
+/* ---------- renderização ---------- */
+function render() {
+  const ae = document.activeElement, fid = ae && ae.id;
+  let ss = null, se = null;
+  try { if (ae && ae.selectionStart != null) { ss = ae.selectionStart; se = ae.selectionEnd; } } catch (e) { /* tipos sem seleção */ }
+  $('#mesLabel').textContent = labelIdx(UI.idx, true);
+  $('#mesBox').hidden = SEM_MES.indexOf(UI.tab) > -1;
+  const modes = { db: ['Salvo na nuvem', ''], local: ['Só neste navegador', 'warn'], boot: ['Conectando…', ''], erro: ['Sem conexão com o armazenamento', 'warn'] };
+  const m = modes[S.mode] || modes.boot;
+  $('#mode').textContent = m[0]; $('#mode').className = 'pill ' + m[1];
+  $('#tabs').innerHTML = TABS.map(t => '<button class="tab" role="tab" aria-selected="' + (UI.tab === t[0]) + '" data-act="tab" data-tab="' + t[0] + '">' + t[1] + '</button>').join('');
+  let html;
+  if (!S.ready) html = '<p class="empty">Carregando seus dados…</p>';
+  else {
+    const V = { resumo: viewResumo, ano: viewAno, lan: viewLan, par: viewPar, rec: viewRec, contas: viewContas, inv: viewInv, ree: viewRee, cfg: viewCfg };
+    try { html = V[UI.tab](); } catch (e) { html = '<section class="card"><p class="err">Não foi possível montar esta tela: ' + esc(e && e.message) + '</p></section>'; }
+  }
+  $('#view').innerHTML = html;
+  if (fid) {
+    const el = document.getElementById(fid);
+    if (el) { el.focus({ preventScroll: true }); try { if (ss != null && el.setSelectionRange) el.setSelectionRange(ss, se); } catch (e) { /* ignora */ } }
+  }
+}
+
+/* ---------- eventos ---------- */
+function setPath(obj, path, v) {
+  const p = path.split('.'); let o = obj;
+  for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
+  o[p[p.length - 1]] = v;
+}
+function setForm(el) {
+  const name = el.dataset.form, k = el.dataset.k;
+  (UI.forms[name] || (UI.forms[name] = SPEC[name].init()))[k] = el.value;
+  if (name === 'lan' && (k === 'local' || k === 'cat' || k === 'catOutro')) { const c = $('#catprev'); if (c) c.textContent = catPrev(UI.forms.lan); }
+}
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.form) setForm(el); });
+document.addEventListener('change', e => {
+  const el = e.target, d = el.dataset || {};
+  if (d.form) { setForm(el); if (el.tagName === 'SELECT' && RERENDER[d.form + '.' + d.k]) render(); }
+  else if (d.cfg) {
+    let v = el.value;
+    if (d.kind === 'money') { const n = parseMoney(v); v = isNaN(n) ? 0 : n; }
+    else if (d.kind === 'num') v = v === '' ? '' : Number(v);
+    else if (d.kind === 'text') v = v.trim();
+    if (d.cfg.indexOf('rateios.') === 0 && !S.cfg.rateios) S.cfg.rateios = {};
+    setPath(S.cfg, d.cfg, v); saveCfg(); render();
+  } else if (d.parPessoa !== undefined) { UI.parPessoa = el.value; render(); }
+  else if (d.invAtual) {
+    const r = S.inv.find(x => x.id === d.invAtual); if (!r) return;
+    const v = el.value.trim() === '' ? '' : parseMoney(el.value);
+    if (v !== '' && isNaN(v)) { toast('Valor inválido'); render(); return; }
+    saveRec('inv', Object.assign({}, r, { atual: v, atualEm: v === '' ? '' : todayStr() })).then(() => toast('Valor atualizado'));
+  } else if (d.pessoa !== undefined) { UI.pessoaR = el.value; UI.copyTxt = ''; UI.forms.ree = SPEC.ree.init(); render(); }
+  else if (d.actChange === 'vertodos') { UI.verTodos = el.checked; render(); }
+});
+document.addEventListener('submit', e => { const n = e.target.dataset && e.target.dataset.formname; if (n) { e.preventDefault(); doSave(n); } });
+
+async function copiar() {
+  const R = computeReembolso(S, UI.pessoaR, UI.idx), txt = reembolsoTexto(UI.pessoaR, UI.idx, R);
+  try { await navigator.clipboard.writeText(txt); UI.copyTxt = ''; toast('Lista copiada'); render(); }
+  catch (e) { UI.copyTxt = txt; render(); const b = $('#copybox'); if (b) { b.focus(); b.select(); } }
+}
+async function exportar() {
+  const data = JSON.stringify({ app: 'controle-financeiro', exportadoEm: new Date().toISOString(), cfg: S.cfg, lan: S.lan, rec: S.rec, mov: S.mov, inv: S.inv, ree: S.ree }, null, 2);
+  const nome = 'controle-financeiro-backup-' + todayStr() + '.json';
+  try {
+    const file = new File([data], nome, { type: 'application/json' });
+    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Backup Controle Financeiro' }); toast('Backup pronto'); return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try {
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); toast('Backup baixado');
+  } catch (e) { toast('Não foi possível gerar o backup'); }
+}
+function lerBackup(file) {
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onerror = () => toast('Não consegui ler o arquivo');
+  rd.onload = () => {
+    try {
+      const j = JSON.parse(String(rd.result));
+      if (!j || typeof j !== 'object' || !(Array.isArray(j.lan) || Array.isArray(j.rec) || j.cfg)) throw new Error('formato');
+      const p = { cfg: j.cfg && typeof j.cfg === 'object' ? j.cfg : {} };
+      TIPOS.forEach(t => { p[t] = (Array.isArray(j[t]) ? j[t] : []).filter(x => x && typeof x === 'object').map(x => Object.assign({}, x, { t, id: x.id || t + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) })); });
+      UI.impPend = p; render();
+    } catch (e) { toast('Esse arquivo não é um backup válido'); }
+  };
+  rd.readAsText(file);
+}
+function aplicarBackup() {
+  const p = UI.impPend; UI.impPend = null; if (!p) return;
+  S.cfg = mergeCfg(p.cfg); TIPOS.forEach(t => { S[t] = p[t]; });
+  lsSave(); render(); toast('Backup importado');
+}
+const CFG_NEW = {
+  bancos: () => ({ nome: '', fech: '', venc: '', limite: 0, saldo: 0 }), cats: () => ({ nome: '', orc: 0 }),
+  regras: () => ({ p: '', c: catNomes()[0] || 'Outros' }), pessoas: () => '', catsRec: () => '',
+};
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const d = el.dataset, a = d.act;
+  if (a !== 'del') UI.confirm = null;
+  if (a === 'tab') { UI.tab = d.tab; UI.copyTxt = ''; window.scrollTo(0, 0); render(); }
+  else if (a === 'mes-prev') { UI.idx--; render(); }
+  else if (a === 'mes-next') { UI.idx++; render(); }
+  else if (a === 'todos') { UI.todos = d.v === '1'; render(); }
+  else if (a === 'edit') {
+    const r = S[d.t].find(x => x.id === d.id); if (!r) return;
+    UI.forms[d.t] = toForm(d.t, r); UI.edit[d.t] = r.id; UI.err[d.t] = ''; render();
+    const f = document.querySelector('[data-formname="' + d.t + '"]'); if (f) f.scrollIntoView({ block: 'center' });
+  }
+  else if (a === 'cancel') { UI.edit[d.t] = null; UI.err[d.t] = ''; UI.forms[d.t] = SPEC[d.t].init(); render(); }
+  else if (a === 'del') { UI.confirm = d.t + d.id; render(); setTimeout(() => { if (UI.confirm === d.t + d.id) { UI.confirm = null; render(); } }, 4000); }
+  else if (a === 'del-ok') {
+    UI.confirm = null; if (UI.edit[d.t] === d.id) { UI.edit[d.t] = null; UI.forms[d.t] = SPEC[d.t].init(); }
+    render(); await delRec(d.t, d.id); toast('Excluído');
+  }
+  else if (a === 'copiar') copiar();
+  else if (a === 'export') exportar();
+  else if (a === 'import') { const f = $('#impFile'); if (f) f.click(); }
+  else if (a === 'imp-ok') aplicarBackup();
+  else if (a === 'imp-no') { UI.impPend = null; render(); }
+  else if (a === 'cfg-add') { const l = d.list; S.cfg[l].push(CFG_NEW[l]()); saveCfg(); render(); }
+  else if (a === 'cfg-del') { S.cfg[d.list].splice(Number(d.i), 1); saveCfg(); render(); }
+  else if (a === 'rm-ex') { UI.removeEx = true; render(); setTimeout(() => { UI.removeEx = false; render(); }, 5000); }
+  else if (a === 'rm-ex-ok') {
+    UI.removeEx = false;
+    const ids = []; TIPOS.forEach(t => S[t].filter(r => r.ex).forEach(r => ids.push([t, r.id])));
+    for (const p of ids) await delRec(p[0], p[1]);
+    toast('Exemplos removidos'); render();
+  }
+});
+
+/* dica do gráfico: passar o mouse, tocar ou focar com o teclado */
+function showTip(g) {
+  const tip = $('#tip'), ch = $('#chart'); if (!tip || !g) return;
+  const t = JSON.parse(g.getAttribute('data-tip')), res = t.r - t.g;
+  tip.innerHTML = '<b>' + esc(t.m) + '</b><div><span>Receitas</span><span>' + brl(t.r) + '</span></div><div><span>Gastos</span><span>' + brl(t.g) + '</span></div><div><span>Resultado</span><span>' + brl(res) + '</span></div>';
+  tip.hidden = false;
+  const cr = ch.getBoundingClientRect(), gr = g.getBoundingClientRect();
+  let x = gr.left - cr.left + gr.width / 2 - tip.offsetWidth / 2;
+  x = Math.max(0, Math.min(cr.width - tip.offsetWidth, x));
+  tip.style.left = x + 'px'; tip.style.top = '4px';
+}
+document.addEventListener('pointerover', e => { const g = e.target.closest && e.target.closest('.bg'); if (g) showTip(g); });
+document.addEventListener('pointerout', e => { if (e.target.closest && e.target.closest('.bg')) { const t = $('#tip'); if (t) t.hidden = true; } });
+document.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('.bg'); if (g) showTip(g); });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.bg')) { const t = $('#tip'); if (t) t.hidden = true; } });
+
+document.addEventListener('change', e => { if (e.target && e.target.id === 'impFile') { lerBackup(e.target.files && e.target.files[0]); e.target.value = ''; } });
+render();
+initStore();
+
+</script>
+</body>
+</html>
